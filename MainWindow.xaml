@@ -19,13 +19,13 @@
 
         <UniformGrid x:Name="ControlsPanel" Columns="4">
 
-            <Button Content="Refresh" Click="Refresh_Click" Height="36" Margin="0,0,6,0"/>
+            <Button x:Name="WakeButton" Content="Wake" Click="Wake_Click" Height="36" Margin="0,0,6,0"/>
 
-            <Button Content="Restart" Click="Restart_Click" Margin="3,0,3,0"/>
+            <Button Content="Refresh" Click="Refresh_Click" Height="36" Margin="3,0,3,0"/>
 
-            <Button Content="Shutdown" Click="Shutdown_Click" Margin="6,0,0,0"/>
+            <Button x:Name="RestartButton" Content="Restart" Click="Restart_Click" Margin="3,0,3,0"/>
 
-            <Button Content="Wake" Click="Wake_Click" Height="36" Margin="6,0,0,0"/>
+            <Button x:Name="ShutdownButton" Content="Shutdown" Click="Shutdown_Click" Margin="6,0,0,0"/>
 
         </UniformGrid>
 

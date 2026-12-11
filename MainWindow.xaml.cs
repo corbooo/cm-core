@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using CMCore.Services;
 
 namespace CMCore;
@@ -9,19 +10,39 @@ public partial class MainWindow : Window
     private readonly SshService _sshService = new();
     private readonly WakeOnLanService _wakeService = new();
 
+    private readonly DispatcherTimer _statusTimer = new()
+    {
+        Interval = TimeSpan.FromSeconds(10)
+    };
+
     public MainWindow()
     {
         InitializeComponent();
 
-        Loaded += async (_, _) => await RefreshStatusAsync();
+        _statusTimer.Tick += async (_, _) => await RefreshStatusAsync();
+
+        Loaded += async (_, _) =>
+        {
+            _statusTimer.Start();
+            await RefreshStatusAsync();
+        };
+
+        Closed += (_, _) => _statusTimer.Stop();
     }
 
-    private async Task RefreshStatusAsync()
+    private async Task RefreshStatusAsync(bool manual = false)
     {
+        if (!ControlsPanel.IsEnabled) return;
+
         ControlsPanel.IsEnabled = false;
-        StatusText.Text = "Checking...";
-        StatusText.Foreground = Brushes.Gray;
-        OutputText.Text = "";
+
+        if (manual)
+        {
+            StatusText.Text = "Checking...";
+            StatusText.Foreground = Brushes.Gray;
+            OutputText.Text = "";
+        }
+
 
         try
         {
@@ -30,13 +51,18 @@ public partial class MainWindow : Window
             StatusText.Text = "Online";
             StatusText.Foreground = Brushes.LightGreen;
             UptimeText.Text = $"Uptime: {uptime}";
+
+            SetPowerButtons(true);
         }
         catch (Exception ex)
         {
             StatusText.Text = "Unavailable";
             StatusText.Foreground = Brushes.OrangeRed;
             UptimeText.Text = "Uptime: Unknown";
-            OutputText.Text = ex.Message;
+
+            SetPowerButtons(false);
+
+            if (manual) OutputText.Text = ex.Message;
         }
         finally
         {
@@ -44,9 +70,16 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SetPowerButtons(bool online)
+    {
+        WakeButton.IsEnabled = !online;
+        RestartButton.IsEnabled = online;
+        ShutdownButton.IsEnabled = online;
+    }
+
     private async void Refresh_Click(object sender, RoutedEventArgs e)
     {
-        await RefreshStatusAsync();
+        await RefreshStatusAsync(true);
     }
 
     private async void Restart_Click(object sender, RoutedEventArgs e)
@@ -89,6 +122,8 @@ public partial class MainWindow : Window
             StatusText.Text = "Status unknown";
             StatusText.Foreground = Brushes.Gray;
             UptimeText.Text = "Uptime: Unknown";
+
+            SetPowerButtons(false);
             ControlsPanel.IsEnabled = true;
         }
     }
