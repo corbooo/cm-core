@@ -13,9 +13,21 @@
 
         <TextBlock Text="OpenBench" FontSize="18" Foreground="White" Margin="0,24,0,12"/>
 
-        <Button x:Name="UptimeButton" Content="Check Uptime" Click="CheckUptime_Click" Height="36"/>
+        <TextBlock x:Name="StatusText" Text="Checking..." Foreground="Gray"/>
 
-        <TextBlock x:Name="OutputText" Foreground="White" TextWrapping="Wrap" Margin="0,16,0,0"/>
+        <TextBlock x:Name="UptimeText" Text="Uptime: Unknown" Foreground="White" Margin="0,12,0,16"/>
+
+        <UniformGrid x:Name="ControlsPanel" Columns="3">
+
+            <Button Content="Refresh" Click="Refresh_Click" Height="36" Margin="0,0,6,0"/>
+
+            <Button Content="Restart" Click="Restart_Click" Margin="3,0,3,0"/>
+
+            <Button Content="Shutdown" Click="Shutdown_Click" Margin="6,0,0,0"/>
+
+        </UniformGrid>
+
+        <TextBlock x:Name="OutputText" Foreground="Gray" TextWrapping="Wrap" Margin="0,16,0,0"/>
 
     </StackPanel>
 </Window>

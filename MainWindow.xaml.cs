@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+using System.Windows.Media;
 using CMCore.Services;
 
 namespace CMCore;
@@ -10,24 +11,84 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        Loaded += async (_, _) => await RefreshStatusAsync();
     }
 
-    private async void CheckUptime_Click(object sender, RoutedEventArgs e)
+    private async Task RefreshStatusAsync()
     {
-        UptimeButton.IsEnabled = false;
-        OutputText.Text = "Connecting...";
+        ControlsPanel.IsEnabled = false;
+        StatusText.Text = "Checking...";
+        StatusText.Foreground = Brushes.Gray;
+        OutputText.Text = "";
 
         try
         {
-            OutputText.Text = await _sshService.ExecuteAsync("uptime -p");
+            string uptime = await _sshService.ExecuteAsync("uptime -p");
+
+            StatusText.Text = "Online";
+            StatusText.Foreground = Brushes.LightGreen;
+            UptimeText.Text = $"Uptime: {uptime}";
         }
         catch (Exception ex)
         {
-            OutputText.Text = $"Error: {ex.Message}";
+            StatusText.Text = "Unavailable";
+            StatusText.Foreground = Brushes.OrangeRed;
+            UptimeText.Text = "Uptime: Unknown";
+            OutputText.Text = ex.Message;
         }
         finally
         {
-            UptimeButton.IsEnabled = true;
+            ControlsPanel.IsEnabled = true;
+        }
+    }
+
+    private async void Refresh_Click(object sender, RoutedEventArgs e)
+    {
+        await RefreshStatusAsync();
+    }
+
+    private async void Restart_Click(object sender, RoutedEventArgs e)
+    {
+        await PowerActionAsync("reboot", "restart");
+    }
+
+    private async void Shutdown_Click(object sender, RoutedEventArgs e)
+    {
+        await PowerActionAsync("poweroff", "shut down");
+    }
+
+    private async Task PowerActionAsync(string command, string action)
+    {
+        var confirmation = MessageBox.Show(
+            $"Are you sure you want to {action} OpenBench?",
+            "CM Core",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (confirmation != MessageBoxResult.Yes)
+            return;
+
+        ControlsPanel.IsEnabled = false;
+
+        try
+        {
+            OutputText.Text = "Sending power command...";
+
+            await _sshService.ExecuteAsync($"sudo -n /usr/bin/systemctl {command}");
+
+            OutputText.Text = "Power command sent.";
+        }
+        catch (Exception ex)
+        {
+            OutputText.Text = $"Power request not confirmed: {ex.Message}";
+        }
+        finally
+        {
+            StatusText.Text = "Status unknown";
+            StatusText.Foreground = Brushes.Gray;
+            UptimeText.Text = "Uptime: Unknown";
+            ControlsPanel.IsEnabled = true;
         }
     }
 }
