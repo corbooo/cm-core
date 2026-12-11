@@ -7,6 +7,7 @@ namespace CMCore;
 public partial class MainWindow : Window
 {
     private readonly SshService _sshService = new();
+    private readonly WakeOnLanService _wakeService = new();
 
     public MainWindow()
     {
@@ -88,6 +89,28 @@ public partial class MainWindow : Window
             StatusText.Text = "Status unknown";
             StatusText.Foreground = Brushes.Gray;
             UptimeText.Text = "Uptime: Unknown";
+            ControlsPanel.IsEnabled = true;
+        }
+    }
+
+    private async void Wake_Click(object sender, RoutedEventArgs e)
+    {
+        ControlsPanel.IsEnabled = false;
+
+        try
+        {
+            await _wakeService.WakeAsync("9c:6B:00:51:97:23", "10.0.13.255");
+
+            StatusText.Text = "Wake requested";
+            StatusText.Foreground = Brushes.Goldenrod;
+            OutputText.Text = "Magic packet sent.";
+        }
+        catch (Exception ex)
+        {
+            OutputText.Text = ex.Message;
+        }
+        finally
+        {
             ControlsPanel.IsEnabled = true;
         }
     }
