@@ -1,23 +1,33 @@
-﻿using System.Text;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+﻿using System.Windows;
+using CMCore.Services;
 
 namespace CMCore;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
 public partial class MainWindow : Window
 {
+    private readonly SshService _sshService = new();
+
     public MainWindow()
     {
         InitializeComponent();
+    }
+
+    private async void CheckUptime_Click(object sender, RoutedEventArgs e)
+    {
+        UptimeButton.IsEnabled = false;
+        OutputText.Text = "Connecting...";
+
+        try
+        {
+            OutputText.Text = await _sshService.ExecuteAsync("uptime -p");
+        }
+        catch (Exception ex)
+        {
+            OutputText.Text = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            UptimeButton.IsEnabled = true;
+        }
     }
 }
