@@ -6,14 +6,18 @@ namespace CMCore.Services;
 public class RemoteDesktopService
 {
     private readonly SshService _sshService = new();
+    private readonly SshTunnelService _tunnelService = new();
+    private Process? _desktopProcess;
+
+    public event Action<bool>? SessionChanged;
 
     private const string Schema = "org.gnome.desktop.remote-desktop.rdp";
 
     public async Task ConnectAsync(bool extend)
     {
-        string launcherPath = Path.Combine(AppContext.BaseDirectory, "RemoteDesktop", "Connect.cmd");
+        string rdpPath = Path.Combine(AppContext.BaseDirectory, "RemoteDesktop", "OpenBench.rdp");
 
-        if (!File.Exists(launcherPath)) throw new FileNotFoundException("Remote Desktop launcher not found.", launcherPath);
+        if (!File.Exists(rdpPath)) throw new FileNotFoundException("RDP configuation not found.", rdpPath);
 
         string mode = extend ? "extend" : "mirror-primary";
 
@@ -25,11 +29,61 @@ public class RemoteDesktopService
             await _sshService.ExecuteAsync("systemctl --user restart gnome-remote-desktop");
         }
 
-        Process.Start(new ProcessStartInfo
+        await UnlockKeyringAsync();
+
+        using var tunnel = await _tunnelService.StartAsync();
+
+        try
         {
-            FileName = launcherPath,
-            WorkingDirectory = Path.GetDirectoryName(launcherPath),
+            var startInfo = new ProcessStartInfo
+            {
+                FileName = "mstsc.exe",
+                UseShellExecute = false,
+            };
+
+            startInfo.ArgumentList.Add(rdpPath);
+
+            using var desktop = Process.Start(startInfo) ?? throw new Exception("Failed to launch Remote Desktop.");
+
+            _desktopProcess = desktop;
+
+            try
+            {
+                SessionChanged?.Invoke(true);
+
+                await desktop.WaitForExitAsync();
+            }
+            finally{
+                _desktopProcess = null;
+
+                SessionChanged?.Invoke(false);
+            }
+        }
+        finally
+        {
+            await _tunnelService.StopAsync(tunnel);
+        }
+    }
+
+    private async Task UnlockKeyringAsync()
+    {
+        using var process = Process.Start(new ProcessStartInfo
+        {
+            FileName = "cmd.exe",
+            Arguments = "/c ssh -tt -o BatchMode=yes openbench " +
+                        "\"python3 ~/.local/bin/cm-core-unlock.py\"",
             UseShellExecute = true
-        })?.Dispose();
+        }) ?? throw new Exception("Failed to open keyring prompt.");
+
+        await process.WaitForExitAsync();
+
+        if (process.ExitCode != 0) throw new Exception("Keyring unlock failed.");
+    }
+
+    public bool Disconnect()
+    {
+        if (_desktopProcess == null || _desktopProcess.HasExited) return false;
+
+        return _desktopProcess.CloseMainWindow();
     }
 }

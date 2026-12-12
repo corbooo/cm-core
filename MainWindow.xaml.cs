@@ -10,6 +10,7 @@ public partial class MainWindow : Window
     private readonly SshService _sshService = new();
     private readonly WakeOnLanService _wakeService = new();
     private readonly RemoteDesktopService _desktopService = new();
+    private bool _desktopSessionActive = false;
 
     private readonly DispatcherTimer _statusTimer = new()
     {
@@ -20,6 +21,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        _desktopService.SessionChanged += active => { DisconnectButton.IsEnabled = active; };
+
         _statusTimer.Tick += async (_, _) => await RefreshStatusAsync();
 
         Loaded += async (_, _) =>
@@ -29,6 +32,17 @@ public partial class MainWindow : Window
         };
 
         Closed += (_, _) => _statusTimer.Stop();
+
+        Closing += (_, e) =>
+        {
+            if (_desktopSessionActive)
+            {
+                e.Cancel = true;
+
+                MessageBox.Show(
+                    "Close Remote Desktop before exiting CM Core.");
+            }
+        };
     }
 
     private async Task RefreshStatusAsync(bool manual = false)
@@ -77,8 +91,8 @@ public partial class MainWindow : Window
         RestartButton.IsEnabled = online;
         ShutdownButton.IsEnabled = online;
 
-        MirrorButton.IsEnabled = online;
-        ExtendButton.IsEnabled = online;
+        MirrorButton.IsEnabled = online && !_desktopSessionActive;
+        ExtendButton.IsEnabled = online && !_desktopSessionActive;
     }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) { await RefreshStatusAsync(true); }
@@ -87,6 +101,18 @@ public partial class MainWindow : Window
 
     private async void Mirror_Click(object sender, RoutedEventArgs e) { await ConnectDesktopAsync(false); }
     private async void Extend_Click(object sender, RoutedEventArgs e) { await ConnectDesktopAsync(true); }
+    private async void Disconnect_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (_desktopService.Disconnect()) { OutputText.Text = "Disconnect requested..."; }
+            else { OutputText.Text = "Unable to close Remote Desktop"; }
+        }
+        catch (Exception ex)
+        {
+            OutputText.Text = $"Error: {ex.Message}";
+        }
+    }
 
     private async Task PowerActionAsync(string command, string action)
     {
@@ -144,15 +170,20 @@ public partial class MainWindow : Window
 
     private async Task ConnectDesktopAsync(bool extend)
     {
-        ControlsPanel.IsEnabled = false;
+        if (_desktopSessionActive) return;
+
+        _desktopSessionActive = true;
+
+        MirrorButton.IsEnabled = false;
+        ExtendButton.IsEnabled = false;
 
         try
         {
-            OutputText.Text = "Preparing Remote Desktop...";
+            OutputText.Text = "Opening Remote Desktop...";
 
             await _desktopService.ConnectAsync(extend);
 
-            OutputText.Text = "Remote Desktop launcher opened.";
+            OutputText.Text = "Remote Desktop session ended.";
         }
         catch (Exception ex)
         {
@@ -160,7 +191,9 @@ public partial class MainWindow : Window
         }
         finally
         {
-            ControlsPanel.IsEnabled = true;
+            _desktopSessionActive = false;
+
+            await RefreshStatusAsync();
         }
     }
 }

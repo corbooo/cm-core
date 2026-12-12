@@ -28,6 +28,8 @@
 
         </StackPanel>
 
+        <Button x:Name="DisconnectButton" Content="Disconnect Desktop" Click="Disconnect_Click" IsEnabled="False" Height="40" Margin="3"/>
+
         <TextBlock x:Name="OutputText" Foreground="White" TextWrapping="Wrap" Margin="0,16,0,0"/>
 
     </StackPanel>
