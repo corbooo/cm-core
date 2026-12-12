@@ -11,6 +11,7 @@
   <ItemGroup>
       <None Update="RemoteDesktop\Connect.cmd" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
       <None Update="RemoteDesktop\OpenBench.rdp" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+      <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
   </ItemGroup>
 
 </Project>

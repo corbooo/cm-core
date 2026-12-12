@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text;
 
+using CMCore.Models;
+
 namespace CMCore.Services;
 
 public class SshService
@@ -24,7 +26,7 @@ public class SshService
         startInfo.ArgumentList.Add("BatchMode=yes");
         startInfo.ArgumentList.Add("-o");
         startInfo.ArgumentList.Add("ConnectTimeout=5");
-        startInfo.ArgumentList.Add("openbench");
+        startInfo.ArgumentList.Add(AppSettings.Current.SshHost);
         startInfo.ArgumentList.Add(command);
 
         using var process = Process.Start(startInfo) ?? throw new Exception("Failed to start SSH.");

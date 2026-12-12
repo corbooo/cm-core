@@ -1,6 +1,8 @@
 ﻿using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
+
+using CMCore.Models;
 using CMCore.Services;
 
 namespace CMCore;
@@ -14,7 +16,7 @@ public partial class MainWindow : Window
 
     private readonly DispatcherTimer _statusTimer = new()
     {
-        Interval = TimeSpan.FromSeconds(10)
+        Interval = TimeSpan.FromSeconds(AppSettings.Current.RefreshSeconds)
     };
 
     public MainWindow()
@@ -152,7 +154,7 @@ public partial class MainWindow : Window
 
         try
         {
-            await _wakeService.WakeAsync("9c:6B:00:51:97:23", "10.0.13.255");
+            await _wakeService.WakeAsync(AppSettings.Current.MacAddress, AppSettings.Current.BroadcastAddress);
 
             StatusText.Text = "Wake requested";
             StatusText.Foreground = Brushes.Goldenrod;

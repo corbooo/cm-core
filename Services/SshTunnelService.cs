@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Net.NetworkInformation;
 
+using CMCore.Models;
+
 namespace CMCore.Services;
 
 public class SshTunnelService
@@ -19,7 +21,7 @@ public class SshTunnelService
                         "-o ConnectTimeout=5 " +
                         "-o ServerAliveInterval=5 " +
                         "-o ServerAliveCountMax=3 " +
-                        "-L 127.0.0.1:13389:127.0.0.1:3389 openbench",
+                        $"-L 127.0.0.1:13389:127.0.0.1:3389 {AppSettings.Current.SshHost}",
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardError = true

@@ -1,0 +1,23 @@
+using System.IO;
+using System.Text.Json;
+
+namespace CMCore.Models;
+
+public class AppSettings
+{
+    public string SshHost { get; set; } = "";
+    public string MacAddress { get; set; } = "";
+    public string BroadcastAddress { get; set; } = "";
+    public int RefreshSeconds { get; set; } = 10;
+
+    public static AppSettings Current { get; } = Load();
+
+    private static AppSettings Load()
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+
+        string json = File.ReadAllText(path);
+
+        return JsonSerializer.Deserialize<AppSettings>(json) ?? throw new Exception("Invalid application settings.");
+    }
+}
