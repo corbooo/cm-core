@@ -181,9 +181,13 @@ public partial class MainWindow : Window
         {
             OutputText.Text = "Opening Remote Desktop...";
 
-            await _desktopService.ConnectAsync(extend);
+            await _desktopService.ConnectAsync(extend, RequestKeyringPassword);
 
             OutputText.Text = "Remote Desktop session ended.";
+        }
+        catch (OperationCanceledException)
+        {
+            OutputText.Text = "Connection cancelled.";
         }
         catch (Exception ex)
         {
@@ -195,5 +199,14 @@ public partial class MainWindow : Window
 
             await RefreshStatusAsync();
         }
+    }
+
+    private string? RequestKeyringPassword()
+    {
+        var dialog = new KeyringWindow { Owner = this };
+
+        if (dialog.ShowDialog() == true) return dialog.TakePassword();
+
+        return null;
     }
 }

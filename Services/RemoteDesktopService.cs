@@ -13,11 +13,13 @@ public class RemoteDesktopService
 
     private const string Schema = "org.gnome.desktop.remote-desktop.rdp";
 
-    public async Task ConnectAsync(bool extend)
+    public async Task ConnectAsync(bool extend, Func<string?> requestPassword)
     {
         string rdpPath = Path.Combine(AppContext.BaseDirectory, "RemoteDesktop", "OpenBench.rdp");
 
         if (!File.Exists(rdpPath)) throw new FileNotFoundException("RDP configuation not found.", rdpPath);
+
+        await UnlockKeyringAsync(requestPassword);
 
         string mode = extend ? "extend" : "mirror-primary";
 
@@ -28,8 +30,6 @@ public class RemoteDesktopService
             await _sshService.ExecuteAsync($"gsettings set {Schema} screen-share-mode {mode}");
             await _sshService.ExecuteAsync("systemctl --user restart gnome-remote-desktop");
         }
-
-        await UnlockKeyringAsync();
 
         using var tunnel = await _tunnelService.StartAsync();
 
@@ -65,19 +65,23 @@ public class RemoteDesktopService
         }
     }
 
-    private async Task UnlockKeyringAsync()
+    private async Task UnlockKeyringAsync(Func<string?> requestPassword)
     {
-        using var process = Process.Start(new ProcessStartInfo
-        {
-            FileName = "cmd.exe",
-            Arguments = "/c ssh -tt -o BatchMode=yes openbench " +
-                        "\"python3 ~/.local/bin/cm-core-unlock.py\"",
-            UseShellExecute = true
-        }) ?? throw new Exception("Failed to open keyring prompt.");
+        string status = await _sshService.ExecuteAsync(
+            "busctl --user get-property " +
+            "org.freedesktop.secrets " +
+            "/org/freedesktop/secrets/collection/login " +
+            "org.freedesktop.Secret.Collection Locked");
+        
+        if (status == "b false") return;
 
-        await process.WaitForExitAsync();
+        if (status != "b true") throw new Exception("Unknown keyring status.");
 
-        if (process.ExitCode != 0) throw new Exception("Keyring unlock failed.");
+        string? password = requestPassword();
+
+        if (password == null) throw new OperationCanceledException();
+
+        await _sshService.ExecuteAsync("python3 ~/.local/bin/cm-core-unlock.py --stdin", password);
     }
 
     public bool Disconnect()
