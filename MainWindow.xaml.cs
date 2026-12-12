@@ -9,6 +9,7 @@ public partial class MainWindow : Window
 {
     private readonly SshService _sshService = new();
     private readonly WakeOnLanService _wakeService = new();
+    private readonly RemoteDesktopService _desktopService = new();
 
     private readonly DispatcherTimer _statusTimer = new()
     {
@@ -75,30 +76,21 @@ public partial class MainWindow : Window
         WakeButton.IsEnabled = !online;
         RestartButton.IsEnabled = online;
         ShutdownButton.IsEnabled = online;
+
+        MirrorButton.IsEnabled = online;
+        ExtendButton.IsEnabled = online;
     }
 
-    private async void Refresh_Click(object sender, RoutedEventArgs e)
-    {
-        await RefreshStatusAsync(true);
-    }
+    private async void Refresh_Click(object sender, RoutedEventArgs e) { await RefreshStatusAsync(true); }
+    private async void Restart_Click(object sender, RoutedEventArgs e) { await PowerActionAsync("reboot", "restart"); }
+    private async void Shutdown_Click(object sender, RoutedEventArgs e) { await PowerActionAsync("poweroff", "shut down"); }
 
-    private async void Restart_Click(object sender, RoutedEventArgs e)
-    {
-        await PowerActionAsync("reboot", "restart");
-    }
-
-    private async void Shutdown_Click(object sender, RoutedEventArgs e)
-    {
-        await PowerActionAsync("poweroff", "shut down");
-    }
+    private async void Mirror_Click(object sender, RoutedEventArgs e) { await ConnectDesktopAsync(false); }
+    private async void Extend_Click(object sender, RoutedEventArgs e) { await ConnectDesktopAsync(true); }
 
     private async Task PowerActionAsync(string command, string action)
     {
-        var confirmation = MessageBox.Show(
-            $"Are you sure you want to {action} OpenBench?",
-            "CM Core",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
+        var confirmation = MessageBox.Show($"Are you sure you want to {action} OpenBench?", "CM Core", MessageBoxButton.YesNo, MessageBoxImage.Question);
 
         if (confirmation != MessageBoxResult.Yes)
             return;
@@ -143,6 +135,28 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             OutputText.Text = ex.Message;
+        }
+        finally
+        {
+            ControlsPanel.IsEnabled = true;
+        }
+    }
+
+    private async Task ConnectDesktopAsync(bool extend)
+    {
+        ControlsPanel.IsEnabled = false;
+
+        try
+        {
+            OutputText.Text = "Preparing Remote Desktop...";
+
+            await _desktopService.ConnectAsync(extend);
+
+            OutputText.Text = "Remote Desktop launcher opened.";
+        }
+        catch (Exception ex)
+        {
+            OutputText.Text = $"Error: {ex.Message}";
         }
         finally
         {
