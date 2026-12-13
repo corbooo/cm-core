@@ -12,6 +12,7 @@ public partial class MainWindow : Window
     private readonly SshService _sshService = new();
     private readonly WakeOnLanService _wakeService = new();
     private readonly RemoteDesktopService _desktopService = new();
+    private readonly SamsungTvService _tvService = new();
     private bool _desktopSessionActive = false;
 
     private readonly DispatcherTimer _statusTimer = new()
@@ -113,6 +114,55 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             OutputText.Text = $"Error: {ex.Message}";
+        }
+    }
+
+    private async void TvWake_Click(object sender, RoutedEventArgs e)
+    {
+        TvWakeButton.IsEnabled = false;
+
+        try
+        {
+            TvStatusText.Text = "Sending wake request...";
+            TvStatusText.Foreground = Brushes.Goldenrod;
+
+            await _tvService.WakeAsync();
+
+            TvStatusText.Text = "Wake requested";
+        }
+        catch (Exception ex)
+        {
+            TvStatusText.Text = ex.Message;
+            TvStatusText.Foreground = Brushes.OrangeRed;
+        }
+        finally
+        {
+            TvWakeButton.IsEnabled = true;
+        }
+    }
+
+    private async void TvRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        TvRefreshButton.IsEnabled = false;
+
+        try
+        {
+            TvStatusText.Text = "Checking...";
+            TvStatusText.Foreground = Brushes.Gray;
+
+            bool reachable = await _tvService.IsReachableAsync();
+
+            TvStatusText.Text = reachable ? "Control available" : "Control Unavailable";
+            TvStatusText.Foreground = reachable ? Brushes.LightGreen : Brushes.OrangeRed;
+        }
+        catch (Exception ex)
+        {
+            TvStatusText.Text = ex.Message;
+            TvStatusText.Foreground = Brushes.OrangeRed;
+        }
+        finally
+        {
+            TvRefreshButton.IsEnabled = true;
         }
     }
 

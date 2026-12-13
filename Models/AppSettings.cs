@@ -5,10 +5,13 @@ namespace CMCore.Models;
 
 public class AppSettings
 {
+    public int RefreshSeconds { get; set; } = 5;
+
     public string SshHost { get; set; } = "";
     public string MacAddress { get; set; } = "";
     public string BroadcastAddress { get; set; } = "";
-    public int RefreshSeconds { get; set; } = 10;
+    public string TvHost { get; set; } = "";
+    public string TvMacAddress { get; set; } = "";
 
     public static AppSettings Current { get; } = Load();
 
