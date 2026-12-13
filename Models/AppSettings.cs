@@ -12,6 +12,7 @@ public class AppSettings
     public string BroadcastAddress { get; set; } = "";
     public string TvHost { get; set; } = "";
     public string TvMacAddress { get; set; } = "";
+    public string TvCertificateSha256 { get; set; } = "";
 
     public static AppSettings Current { get; } = Load();
 

@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -163,6 +164,33 @@ public partial class MainWindow : Window
         finally
         {
             TvRefreshButton.IsEnabled = true;
+        }
+    }
+
+    private async void TvKey_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not string key) return;
+
+        TvKeysPanel.IsEnabled = false;
+
+        try
+        {
+            TvStatusText.Text = "Sending command...";
+            TvStatusText.Foreground = Brushes.Gray;
+
+            await _tvService.SendKeyAsync(key);
+
+            TvStatusText.Text = "Command sent";
+            TvStatusText.Foreground = Brushes.LightGreen;
+        }
+        catch (Exception ex)
+        {
+            TvStatusText.Text = ex.Message;
+            TvStatusText.Foreground = Brushes.OrangeRed;
+        }
+        finally
+        {
+            TvKeysPanel.IsEnabled = true;
         }
     }
 

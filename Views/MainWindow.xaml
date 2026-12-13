@@ -42,5 +42,14 @@
             <Button x:Name="TvRefreshButton" Content="Refresh" Click="TvRefresh_Click" Margin="3"/>
         </UniformGrid>
 
+        <UniformGrid x:Name="TvKeysPanel" Columns="3" Margin="0,8,0,0">
+            <Button Content="Volume -" Tag="KEY_VOLDOWN" Click="TvKey_Click" Height="36" Margin="3"/>
+            <Button Content="Mute" Tag="KEY_MUTE" Click="TvKey_Click" Margin="3"/>
+            <Button Content="Volume +" Tag="KEY_VOLUP" Click="TvKey_Click" Margin="3"/>
+            <Button Content="Home" Tag="KEY_HOME" Click="TvKey_Click" Height="36" Margin="3"/>
+            <Button Content="Back" Tag="KEY_RETURN" Click="TvKey_Click" Margin="3"/>
+            <Button Content="Power Toggle" Tag="KEY_POWER" Click="TvKey_Click" Margin="3"/>
+        </UniformGrid>
+
     </StackPanel>
 </Window>
