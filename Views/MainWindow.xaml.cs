@@ -16,10 +16,9 @@ public partial class MainWindow : Window
     private readonly SamsungTvService _tvService = new();
     private bool _desktopSessionActive = false;
 
-    private readonly DispatcherTimer _statusTimer = new()
-    {
-        Interval = TimeSpan.FromSeconds(AppSettings.Current.RefreshSeconds)
-    };
+    private readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(AppSettings.Current.RefreshSeconds) };
+    private bool _tvStatusChecking = false;
+    private readonly DispatcherTimer _tvStatusTimer = new() { Interval = TimeSpan.FromSeconds(AppSettings.Current.RefreshSeconds) };
 
     public MainWindow()
     {
@@ -29,24 +28,21 @@ public partial class MainWindow : Window
 
         _statusTimer.Tick += async (_, _) => await RefreshStatusAsync();
 
-        Loaded += async (_, _) =>
-        {
-            _statusTimer.Start();
-            await RefreshStatusAsync();
-        };
-
-        Closed += (_, _) => _statusTimer.Stop();
-
         Closing += (_, e) =>
         {
             if (_desktopSessionActive)
             {
                 e.Cancel = true;
-
-                MessageBox.Show(
-                    "Close Remote Desktop before exiting CM Core.");
+                MessageBox.Show("Close Remote Desktop before exiting CM Core.");
             }
         };
+
+        Loaded += async (_, _) => { _statusTimer.Start(); await RefreshStatusAsync(); };
+        Closed += (_, _) => _statusTimer.Stop();
+
+        _tvStatusTimer.Tick += async (_, _) => await RefreshTvStatusAsync();
+        Loaded += async (_, _) => { _tvStatusTimer.Start(); await RefreshTvStatusAsync(); };
+        Closed += (_, _) => _tvStatusTimer.Stop();
     }
 
     private async Task RefreshStatusAsync(bool manual = false)
@@ -99,6 +95,10 @@ public partial class MainWindow : Window
         ExtendButton.IsEnabled = online && !_desktopSessionActive;
     }
 
+    private void Minimize_Click(object sender, RoutedEventArgs e) { SystemCommands.MinimizeWindow(this); }
+    private void Maximize_Click(object sender, RoutedEventArgs e) { if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this); else SystemCommands.MaximizeWindow(this); }
+    private void Close_Click(object sender, RoutedEventArgs e) { Close(); }
+
     private async void Refresh_Click(object sender, RoutedEventArgs e) { await RefreshStatusAsync(true); }
     private async void Restart_Click(object sender, RoutedEventArgs e) { await PowerActionAsync("reboot", "restart"); }
     private async void Shutdown_Click(object sender, RoutedEventArgs e) { await PowerActionAsync("poweroff", "shut down"); }
@@ -118,6 +118,7 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void TvRefresh_Click(object sender, RoutedEventArgs e) { await RefreshTvStatusAsync(); }
     private async void TvWake_Click(object sender, RoutedEventArgs e)
     {
         TvWakeButton.IsEnabled = false;
@@ -142,27 +143,28 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void TvRefresh_Click(object sender, RoutedEventArgs e)
+    private async Task RefreshTvStatusAsync()
     {
+        if (_tvStatusChecking) return;
+
+        _tvStatusChecking = true;
         TvRefreshButton.IsEnabled = false;
 
         try
         {
-            TvStatusText.Text = "Checking...";
-            TvStatusText.Foreground = Brushes.Gray;
-
             bool reachable = await _tvService.IsReachableAsync();
 
-            TvStatusText.Text = reachable ? "Control available" : "Control Unavailable";
-            TvStatusText.Foreground = reachable ? Brushes.LightGreen : Brushes.OrangeRed;
+            TvAvailabilityText.Text = reachable ? "Control available" : "Control unavailable";
+            TvAvailabilityText.Foreground = reachable ? Brushes.LightGreen : Brushes.OrangeRed;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            TvStatusText.Text = ex.Message;
-            TvStatusText.Foreground = Brushes.OrangeRed;
+            TvAvailabilityText.Text = "Status unknown";
+            TvAvailabilityText.Foreground = Brushes.Gray;
         }
         finally
         {
+            _tvStatusChecking = false;
             TvRefreshButton.IsEnabled = true;
         }
     }

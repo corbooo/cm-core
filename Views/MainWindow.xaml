@@ -1,55 +1,142 @@
-﻿<Window x:Class="CMCore.MainWindow"
+﻿
+<Window x:Class="CMCore.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="CM Core"
-        Height="650"
-        Width="600"
+        Icon="/Assets/CMCore.ico"
+        Width="840"
+        Height="640"
+        MinWidth="760"
+        MinHeight="640"
         WindowStartupLocation="CenterScreen"
-        Background="#111416">
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="#111416"
+        Foreground="#E4E8EB"
+        FontFamily="Segoe UI"
+        UseLayoutRounding="True">
 
-    <StackPanel Margin="24">
+    <Window.Resources>
+        <ResourceDictionary Source="../Styles/Theme.xaml"/>
+    </Window.Resources>
 
-        <TextBlock Text="CM Core" FontSize="28" FontWeight="SemiBold" Foreground="#03D0D0"/>
-        <TextBlock Text="OpenBench" FontSize="18" Foreground="White" Margin="0,24,0,12"/>
-        <TextBlock x:Name="StatusText" Text="Checking..." Foreground="Gray"/>
-        <TextBlock x:Name="UptimeText" Text="Uptime: Unknown" Foreground="White" Margin="0,12,0,16"/>
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="10" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
 
-        <StackPanel x:Name="ControlsPanel">
+    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="42"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="32"/>
+            </Grid.RowDefinitions>
 
-            <UniformGrid Columns="4">
-                <Button x:Name="WakeButton" Content="Wake" Click="Wake_Click" Height="36" Margin="3"/>
-                <Button Content="Refresh" Click="Refresh_Click" Margin="3"/>
-                <Button x:Name="RestartButton" Content="Restart" Click="Restart_Click" Margin="3"/>
-                <Button x:Name="ShutdownButton" Content="Shutdown" Click="Shutdown_Click" Margin="3"/>
-            </UniformGrid>
+            <!-- Custom title bar -->
+            <Grid Grid.Row="0" Background="{StaticResource SurfaceBrush}">
+                <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                    <Image Source="/Assets/CMLogo.png" Width="30" Height="24" Stretch="Uniform"/>
+                    <TextBlock Text="Core" Foreground="{StaticResource AccentBrush}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
 
-            <Button x:Name="MirrorButton" Content="Mirror Desktop" Click="Mirror_Click" Height="40" Margin="3,12,3,3"/>
-            <Button x:Name="ExtendButton" Content="Extend Desktop" Click="Extend_Click" Height="40" Margin="3"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Content="−" Style="{StaticResource TitleButton}" Click="Minimize_Click" ToolTip="Minimize"/>
+                    <Button Content="□" Style="{StaticResource TitleButton}" Click="Maximize_Click" ToolTip="Maximize or restore"/>
+                    <Button Content="×" Style="{StaticResource TitleButton}" Click="Close_Click" ToolTip="Close"/>
+                </StackPanel>
+            </Grid>
 
-        </StackPanel>
+            <!-- Dashboard -->
+            <Grid Grid.Row="1" Margin="20,16,20,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
 
-        <Button x:Name="DisconnectButton" Content="Disconnect Desktop" Click="Disconnect_Click" IsEnabled="False" Height="40" Margin="3"/>
+                <!-- Dashboard heading -->
+                <StackPanel Margin="0,0,0,16">
+                    <TextBlock Text="Dashboard" FontSize="24" FontWeight="SemiBold"/>
+                    <TextBlock Text="Personal workstation management" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,4,0,0"/>
+                </StackPanel>
 
-        <TextBlock x:Name="OutputText" Foreground="White" TextWrapping="Wrap" Margin="0,16,0,0"/>
+                <!-- Device cards -->
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-        <Separator Margin="0,20,0,16"/>
+                    <!-- OpenBench card -->
+                    <Border Grid.Column="0" Style="{StaticResource DeviceCard}">
+                        <StackPanel>
+                            <TextBlock Text="OpenBench" FontSize="18" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="StatusText" Text="Checking..." Foreground="Gray" Margin="0,14,0,4"/>
+                            <TextBlock x:Name="UptimeText" Text="Uptime: Unknown" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,14"/>
 
-        <TextBlock Text="Samsung TV" FontSize="18" Foreground="White"/>
-        <TextBlock x:Name="TvStatusText" Text="Status unknown" Foreground="Gray" Margin="0,12,0,12"/>
+                            <StackPanel x:Name="ControlsPanel">
+                                <UniformGrid Columns="2">
+                                    <Button x:Name="WakeButton" Content="Wake" Click="Wake_Click"/>
+                                    <Button Content="Refresh" Click="Refresh_Click"/>
+                                    <Button x:Name="RestartButton" Content="Restart" Click="Restart_Click"/>
+                                    <Button x:Name="ShutdownButton" Content="Shutdown" Click="Shutdown_Click"/>
+                                </UniformGrid>
 
-        <UniformGrid Columns="2">
-            <Button x:Name="TvWakeButton" Content="Power On" Click="TvWake_Click" Height="36" Margin="3"/>
-            <Button x:Name="TvRefreshButton" Content="Refresh" Click="TvRefresh_Click" Margin="3"/>
-        </UniformGrid>
+                                <Border Height="1" Background="{StaticResource BorderBrush}" Margin="3,16,3,16"/>
 
-        <UniformGrid x:Name="TvKeysPanel" Columns="3" Margin="0,8,0,0">
-            <Button Content="Volume -" Tag="KEY_VOLDOWN" Click="TvKey_Click" Height="36" Margin="3"/>
-            <Button Content="Mute" Tag="KEY_MUTE" Click="TvKey_Click" Margin="3"/>
-            <Button Content="Volume +" Tag="KEY_VOLUP" Click="TvKey_Click" Margin="3"/>
-            <Button Content="Home" Tag="KEY_HOME" Click="TvKey_Click" Height="36" Margin="3"/>
-            <Button Content="Back" Tag="KEY_RETURN" Click="TvKey_Click" Margin="3"/>
-            <Button Content="Power Toggle" Tag="KEY_POWER" Click="TvKey_Click" Margin="3"/>
-        </UniformGrid>
+                                <TextBlock Text="REMOTE DESKTOP" Style="{StaticResource SectionLabel}"/>
 
-    </StackPanel>
+                                <Button x:Name="MirrorButton" Content="Mirror Desktop" Style="{StaticResource AccentButton}" Click="Mirror_Click"/>
+                                <Button x:Name="ExtendButton" Content="Extend Desktop" Click="Extend_Click"/>
+                            </StackPanel>
+
+                            <Button x:Name="DisconnectButton" Content="Disconnect" IsEnabled="False" Click="Disconnect_Click"/>
+
+                            <Border Background="#22282C" CornerRadius="7" Padding="10" Margin="3,12,3,0">
+                                <TextBlock x:Name="OutputText" Text="Ready" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Samsung TV card -->
+                    <Border Grid.Column="2" Style="{StaticResource DeviceCard}">
+                        <StackPanel>
+                            <TextBlock Text="Samsung TV" FontSize="18" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="TvAvailabilityText" Text="Checking..." Foreground="Gray" Margin="0,14,0,4"/>
+                            <TextBlock Text="Local network" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,14"/>
+
+                            <UniformGrid Columns="2">
+                                <Button x:Name="TvWakeButton" Content="Power On" Click="TvWake_Click"/>
+                                <Button x:Name="TvRefreshButton" Content="Refresh" Click="TvRefresh_Click"/>
+                            </UniformGrid>
+
+                            <Border Height="1" Background="{StaticResource BorderBrush}" Margin="3,16,3,16"/>
+
+                            <TextBlock Text="QUICK CONTROLS" Style="{StaticResource SectionLabel}"/>
+
+                            <UniformGrid x:Name="TvKeysPanel" Columns="3">
+                                <Button Content="Vol −" Tag="KEY_VOLDOWN" Click="TvKey_Click" Height="54"/>
+                                <Button Content="Mute" Tag="KEY_MUTE" Click="TvKey_Click" Height="54"/>
+                                <Button Content="Vol +" Tag="KEY_VOLUP" Click="TvKey_Click" Height="54"/>
+                                <Button Content="Home" Tag="KEY_HOME" Click="TvKey_Click" Height="54"/>
+                                <Button Content="Back" Tag="KEY_RETURN" Click="TvKey_Click" Height="54"/>
+                                <Button Content="Power" Tag="KEY_POWER" Click="TvKey_Click" Height="54"/>
+                            </UniformGrid>
+
+                            <Border Background="#22282C" CornerRadius="7" Padding="10" Margin="3,12,3,0">
+                                <TextBlock x:Name="TvStatusText" Text="Ready" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- Footer -->
+            <Grid Grid.Row="2" Margin="20,0">
+                <TextBlock Text="CM Core" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                <TextBlock Text="Local network control" FontSize="11" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            </Grid>
+        </Grid>
+    </Border>
 </Window>
