@@ -1,0 +1,158 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using CMCore.Services;
+
+namespace CMCore;
+
+public partial class MainWindow
+{
+    private OpenBenchService _openBenchService = null!;
+    private readonly DispatcherTimer _hardwareTimer = new();
+    private readonly CancellationTokenSource _openBenchLifetime = new();
+    private int _hardwareRefreshSeconds = 0;
+    private bool _hardwareBusy, _mediaBusy;
+    private DateTime? _hardwareUpdated;
+    private double _hardwareDuration;
+    private string? _hardwareError;
+
+    private void InitializeOpenBench()
+    {
+        _openBenchService = new OpenBenchService(_sshService);
+        _hardwareTimer.Tick += async (_, _) => await RefreshHardwareAsync();
+        StateChanged += (_, _) => { if (IsLoaded) UpdateHardwareTimer(); };
+        Closed += (_, _) =>
+        {
+            _hardwareTimer.Stop();
+            _openBenchLifetime.Cancel();
+        };
+    }
+
+    private bool CanMonitorHardware => OpenBenchHost.Visibility == Visibility.Visible && WindowState != WindowState.Minimized && !_openBenchLifetime.IsCancellationRequested;
+
+    private void UpdateHardwareTimer()
+    {
+        _hardwareTimer.Stop();
+        HardwareRatePopup.IsOpen = false;
+        HardwareRateButton.Content = _hardwareRefreshSeconds == 0 ? "Monitoring · Off ▾" : $"Monitoring · {_hardwareRefreshSeconds}s ▾";
+
+        if (_hardwareRefreshSeconds > 0 && CanMonitorHardware)
+        {
+            _hardwareTimer.Interval = TimeSpan.FromSeconds(_hardwareRefreshSeconds);
+            _hardwareTimer.Start();
+        }
+
+        UpdateHardwareStatus();
+    }
+
+    private void HardwareRate_Click(object sender, RoutedEventArgs e) { HardwareRatePopup.IsOpen = !HardwareRatePopup.IsOpen; }
+
+    private async void HardwareRateOption_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || !int.TryParse(button.Tag?.ToString(), out int seconds) || seconds < 0) return;
+
+        _hardwareRefreshSeconds = seconds;
+        UpdateHardwareTimer();
+        if (seconds > 0) await RefreshHardwareAsync();
+    }
+
+    private async void HardwareRefresh_Click(object sender, RoutedEventArgs e) { await RefreshHardwareAsync(); }
+
+    private async Task RefreshHardwareAsync()
+    {
+        if (_hardwareBusy || !CanMonitorHardware) return;
+
+        _hardwareBusy = true;
+        HardwareRefreshButton.IsEnabled = false;
+        bool includeGpu = IncludeGpuCheckBox.IsChecked == true;
+        var watch = Stopwatch.StartNew();
+        UpdateHardwareStatus();
+
+        try
+        {
+            var data = await _openBenchService.GetHardwareAsync(includeGpu, _openBenchLifetime.Token);
+            if (_openBenchLifetime.IsCancellationRequested) return;
+
+            CpuText.Text = $"{data.CpuPercent:0}% · {Temperature(data.CpuTemp)}";
+            CpuBar.Value = Math.Clamp(data.CpuPercent, 0, 100);
+            MemoryText.Text = $"{data.MemoryPercent:0}% · {data.MemoryUsedGiB:0.0}/{data.MemoryTotalGiB:0.0} GiB";
+            MemoryBar.Value = Math.Clamp(data.MemoryPercent, 0, 100);
+            StorageText.Text = $"{data.StoragePercent:0}% · {data.StorageUsedGiB:0.0}/{data.StorageTotalGiB:0.0} GiB";
+            StorageBar.Value = Math.Clamp(data.StoragePercent, 0, 100);
+            GpuText.Text = !includeGpu ? "Excluded" : data.GpuPercent is double gpu ? $"{gpu:0}% · {Temperature(data.GpuTemp)}" : $"— · {Temperature(data.GpuTemp)}";
+            GpuBar.Value = Math.Clamp(data.GpuPercent ?? 0, 0, 100);
+
+            _hardwareUpdated = DateTime.Now;
+            _hardwareDuration = watch.Elapsed.TotalMilliseconds;
+            _hardwareError = null;
+        }
+        catch (OperationCanceledException) when (_openBenchLifetime.IsCancellationRequested) { }
+        catch (Exception ex) { _hardwareError = ex.Message; }
+        finally
+        {
+            _hardwareBusy = false;
+            if (!_openBenchLifetime.IsCancellationRequested)
+            {
+                HardwareRefreshButton.IsEnabled = true;
+                UpdateHardwareStatus();
+            }
+        }
+    }
+
+    private async Task RefreshAfterPowerAsync(bool tv, int delaySeconds)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(delaySeconds), _openBenchLifetime.Token);
+            if (_openBenchLifetime.IsCancellationRequested) return;
+            if (tv) await RefreshTvStatusAsync();
+            else await RefreshStatusAsync();
+        }
+        catch (OperationCanceledException) when (_openBenchLifetime.IsCancellationRequested) { }
+    }
+
+    private static string Temperature(double? value) => value is double temp ? $"{temp:0}°C" : "—°C";
+
+    private void UpdateHardwareStatus()
+    {
+        string mode = _hardwareRefreshSeconds == 0 ? "Monitoring off" : CanMonitorHardware ? $"Every {_hardwareRefreshSeconds}s" : "Monitoring paused";
+        string last = _hardwareUpdated is DateTime time ? $" · {time:HH:mm:ss} · {_hardwareDuration:0} ms" : " · No readings yet";
+        HardwareStatusText.Text = mode + (_hardwareBusy ? " · Reading..." : _hardwareError != null ? " · Update failed" + last : last);
+        HardwareStatusText.Foreground = _hardwareError != null && !_hardwareBusy ? Brushes.OrangeRed : (Brush)FindResource("MutedBrush");
+        HardwareStatusText.ToolTip = _hardwareError ?? "Last successful update and total request duration. Off disables automatic polling.";
+    }
+
+    private async void MediaRefresh_Click(object sender, RoutedEventArgs e) { await RefreshMediaAsync(); }
+    private async void MediaAction_Click(object sender, RoutedEventArgs e) { if (sender is Button button && button.Tag is string action) await RefreshMediaAsync(action); }
+
+    private async Task RefreshMediaAsync(string? action = null)
+    {
+        if (_mediaBusy || _openBenchLifetime.IsCancellationRequested) return;
+
+        _mediaBusy = true;
+        MediaControls.IsEnabled = false;
+        MediaStatusText.Text = "Contacting player...";
+
+        try
+        {
+            var media = await _openBenchService.GetMediaAsync(action, _openBenchLifetime.Token);
+            if (_openBenchLifetime.IsCancellationRequested) return;
+            MediaTrackText.Text = media.Track;
+            MediaStatusText.Text = media.Status;
+            MediaPlayButton.Content = media.Status == "Playing" ? "Pause" : "Play";
+        }
+        catch (OperationCanceledException) when (_openBenchLifetime.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            MediaTrackText.Text = "Player unavailable";
+            MediaStatusText.Text = ex.Message;
+        }
+        finally
+        {
+            _mediaBusy = false;
+            if (!_openBenchLifetime.IsCancellationRequested) MediaControls.IsEnabled = true;
+        }
+    }
+}
