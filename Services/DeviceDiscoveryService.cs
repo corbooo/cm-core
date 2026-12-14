@@ -9,7 +9,7 @@ namespace CMCore.Services;
 
 public class DeviceDiscoveryService
 {
-    private string _host = AppSettings.Current.TvHost;
+    private string? _host;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     private DateTime _nextScan = DateTime.MinValue;
@@ -25,10 +25,9 @@ public class DeviceDiscoveryService
 
             string prefix = broadcast[..(broadcast.LastIndexOf('.') + 1)];
 
-            // Try the last known address first.
-            bool reachable = await CanConnectAsync(_host);
-
             var candidates = await ReadCacheAsync(prefix);
+
+            if (_host is not null && candidates.Contains(_host) && await CanConnectAsync(_host)) return _host;
 
             if (reachable && candidates.Contains(_host)) return _host;
 
