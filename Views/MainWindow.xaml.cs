@@ -10,6 +10,8 @@ namespace CMCore;
 
 public partial class MainWindow : Window
 {
+    private TvRemoteView? _tvRemoteView;
+
     private readonly SshService _sshService = new();
     private readonly WakeOnLanService _wakeService = new();
     private readonly RemoteDesktopService _desktopService = new();
@@ -33,10 +35,11 @@ public partial class MainWindow : Window
 
         Closing += (_, e) =>
         {
+            if (_tvRemoteView?.IsBusy == true) { e.Cancel = true; return;}
             if (_desktopSessionActive)
             {
                 e.Cancel = true;
-                MessageBox.Show("Close Remote Desktop before exiting CM Core.");
+                CoreDialog.Notice(this, "Remote Desktop Active", "Disconnect Remote Desktop before exiting CM Core.");
             }
         };
 
@@ -102,6 +105,28 @@ public partial class MainWindow : Window
     private void Maximize_Click(object sender, RoutedEventArgs e) { if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this); else SystemCommands.MaximizeWindow(this); }
     private void Close_Click(object sender, RoutedEventArgs e) { Close(); }
 
+    private void ShowDashboard_Click(object sender, RoutedEventArgs e)
+    {
+        if (_tvRemoteView?.IsBusy == true) return;
+        ShowScreen(DashboardView, DashboardNav, true);
+    }
+    private void ShowOpenBench_Click(object sender, RoutedEventArgs e)
+    {
+        if (_tvRemoteView?.IsBusy == true) return;
+        ShowScreen(OpenBenchHost, OpenBenchNav, false);
+    }
+    private async void OpenTvRemote_Click(object sender, RoutedEventArgs e)
+    {
+        if (TvRemoteHost.Visibility == Visibility.Visible) return;
+        if (!TvKeysPanel.IsEnabled || !TvWakeButton.IsEnabled) return;
+
+        _tvRemoteView ??= new TvRemoteView(_tvService);
+        TvRemoteHost.Content = _tvRemoteView;
+
+        ShowScreen(TvRemoteHost, TvNav, false);
+        await _tvRemoteView.RefreshAsync();
+    }
+
     private async void Refresh_Click(object sender, RoutedEventArgs e) { await RefreshStatusAsync(true); }
     private async void Restart_Click(object sender, RoutedEventArgs e) { await PowerActionAsync("reboot", "restart"); }
     private async void Shutdown_Click(object sender, RoutedEventArgs e) { await PowerActionAsync("poweroff", "shut down"); }
@@ -119,12 +144,6 @@ public partial class MainWindow : Window
         {
             OutputText.Text = $"Error: {ex.Message}";
         }
-    }
-
-    private void OpenTvRemote_Click(object sender, RoutedEventArgs e)
-    {
-        var remote = new TvRemoteWindow(_tvService) { Owner = this };
-        remote.ShowDialog();
     }
 
     private async void TvRefresh_Click(object sender, RoutedEventArgs e) { await RefreshTvStatusAsync(); }
@@ -149,6 +168,30 @@ public partial class MainWindow : Window
         finally
         {
             TvWakeButton.IsEnabled = true;
+        }
+    }
+
+    private void ShowScreen(FrameworkElement screen, Button navigation, bool compact)
+    {
+        DashboardView.Visibility = screen == DashboardView ? Visibility.Visible : Visibility.Collapsed;
+        OpenBenchHost.Visibility = screen == OpenBenchHost ? Visibility.Visible : Visibility.Collapsed;
+        TvRemoteHost.Visibility = screen == TvRemoteHost ? Visibility.Visible : Visibility.Collapsed;
+
+        foreach (Button button in new[] { DashboardNav, OpenBenchNav, TvNav })
+        {
+            bool selected = button == navigation;
+
+            button.Background = selected ? new SolidColorBrush(Color.FromRgb(32, 59, 62)) : (Brush)FindResource("SurfaceBrush");
+            button.Foreground = (Brush)FindResource(selected ? "AccentBrush" : "MutedBrush");
+        }
+
+        MinWidth = compact ? 580 : 760;
+        MinHeight = compact ? 400 : 500;
+
+        if (WindowState == WindowState.Normal)
+        {
+            Width = compact ? 580 : 880;
+            Height = compact ? 400 : 560;
         }
     }
 
@@ -222,10 +265,7 @@ public partial class MainWindow : Window
 
     private async Task PowerActionAsync(string command, string action)
     {
-        var confirmation = MessageBox.Show($"Are you sure you want to {action} OpenBench?", "CM Core", MessageBoxButton.YesNo, MessageBoxImage.Question);
-
-        if (confirmation != MessageBoxResult.Yes)
-            return;
+        if (!CoreDialog.Confirm(this, $"{char.ToUpper(action[0])}{action[1..]} OpenBench", $"Are you sure you want to {action} OpenBench?")) return;
 
         ControlsPanel.IsEnabled = false;
 
@@ -318,14 +358,6 @@ public partial class MainWindow : Window
 
     private bool ConfirmVolume(int current, int desired)
     {
-        return MessageBox.Show(
-            this,
-            $"Increase TV volume from {current} to {desired}?\n\n" +
-            "This may be excessively loud.",
-            "High Volume Warning",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning,
-            MessageBoxResult.No)
-            == MessageBoxResult.Yes;
+        return CoreDialog.Confirm(this, "High Volume Warning", $"Increase TV volume from {current} to {desired}?\n\n" +"This may be excessively loud.");
     }
 }

@@ -7,22 +7,21 @@ using CMCore.Services;
 
 namespace CMCore;
 
-public partial class TvRemoteWindow : Window
+public partial class TvRemoteView : UserControl
 {
     private readonly SamsungTvService _tvService;
     private bool _busy;
 
-    public TvRemoteWindow(SamsungTvService tvService)
+    public TvRemoteView(SamsungTvService tvService)
     {
         _tvService = tvService;
-
         InitializeComponent();
-
-        Loaded += async (_, _) => await RunAsync(RefreshVolumeAsync);
-        Closing += (_, e) => { if (_busy) e.Cancel = true;};
     }
 
-    private void Close_Click(object sender, RoutedEventArgs e) { Close(); }
+    public bool IsBusy => _busy;
+
+    public async Task RefreshAsync() { await RunAsync(RefreshVolumeAsync); }
+
 
     private async void Wake_Click(object sender, RoutedEventArgs e)
     {
@@ -97,17 +96,13 @@ public partial class TvRemoteWindow : Window
 
     private bool ConfirmVolume(int current, int desired)
     {
-        return MessageBox.Show(
-            this,
-            $"Increase TV volume from {current} to {desired}?\n\n" +
-            "This may be excessively loud.",
+        return CoreDialog.Confirm(
+            Window.GetWindow(this)!,
             "High Volume Warning",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning,
-            MessageBoxResult.No)
-            == MessageBoxResult.Yes;
+            $"Increase TV volume from {current} to {desired}?\n\n" +
+            "This may be excessively loud.");
     }
-
+    
     private async Task RunAsync(Func<Task<string>> action)
     {
         if (_busy) return;

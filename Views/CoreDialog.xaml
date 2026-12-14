@@ -1,0 +1,32 @@
+<Window x:Class="CMCore.CoreDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CM Core" Icon="/Assets/CMCore.ico" Width="390" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="#111416" Foreground="#E4E8EB" FontFamily="Segoe UI" UseLayoutRounding="True">
+
+    <Window.Resources>
+        <ResourceDictionary Source="../Styles/Theme.xaml"/>
+    </Window.Resources>
+
+    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Background="{StaticResource SurfaceBrush}">
+        <StackPanel>
+            <Grid Height="42" Background="{StaticResource BackgroundBrush}">
+                <StackPanel Orientation="Horizontal" Margin="14,0" VerticalAlignment="Center">
+                    <Image Source="/Assets/CMLogo.png" Width="30" Height="24" Stretch="Uniform"/>
+                    <TextBlock Text="Core" Foreground="{StaticResource AccentBrush}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button Content="×" Style="{StaticResource TitleButton}" HorizontalAlignment="Right" Margin="0,0,6,0" Click="Cancel_Click"/>
+            </Grid>
+
+            <StackPanel Margin="20,16,20,18">
+                <TextBlock x:Name="HeadingText" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock x:Name="MessageText" Foreground="{StaticResource MutedBrush}" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,20"/>
+                <UniformGrid Columns="2">
+                    <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" IsDefault="True"/>
+                    <Button x:Name="ConfirmButton" Content="Confirm" Style="{StaticResource AccentButton}" Click="Confirm_Click"/>
+                </UniformGrid>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
