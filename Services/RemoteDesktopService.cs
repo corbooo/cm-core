@@ -22,12 +22,12 @@ public class RemoteDesktopService
         await UnlockKeyringAsync(requestPassword);
 
         string mode = extend ? "extend" : "mirror-primary";
-        string currentMode = await _sshService.ExecuteAsync($"gsettings get {Schema} screen-share-mode");
+        string currentMode = await _sshService.ExecuteAsync($"gsettings get {Schema} screen-share-mode", commandTimeout: TimeSpan.FromSeconds(15));
 
         if (currentMode.Trim('\'') != mode)
         {
-            await _sshService.ExecuteAsync($"gsettings set {Schema} screen-share-mode {mode}");
-            await _sshService.ExecuteAsync("systemctl --user restart gnome-remote-desktop");
+            await _sshService.ExecuteAsync($"gsettings set {Schema} screen-share-mode {mode}", commandTimeout: TimeSpan.FromSeconds(15));
+            await _sshService.ExecuteAsync("systemctl --user restart gnome-remote-desktop", commandTimeout: TimeSpan.FromSeconds(15));
         }
 
         using var tunnel = await _tunnelService.StartAsync();
@@ -64,7 +64,9 @@ public class RemoteDesktopService
             "busctl --user get-property " +
             "org.freedesktop.secrets " +
             "/org/freedesktop/secrets/collection/login " +
-            "org.freedesktop.Secret.Collection Locked");
+            "org.freedesktop.Secret.Collection Locked",
+            commandTimeout: TimeSpan.FromSeconds(15)
+        );
         
         if (status == "b false") return;
         if (status != "b true") throw new Exception("Unknown keyring status.");
@@ -72,7 +74,7 @@ public class RemoteDesktopService
         string? password = requestPassword();
         if (password == null) throw new OperationCanceledException();
 
-        await _sshService.ExecuteAsync("python3 ~/.local/bin/cm-core-unlock.py --stdin", password);
+        await _sshService.ExecuteAsync("python3 ~/.local/bin/cm-core-unlock.py --stdin", password, commandTimeout: TimeSpan.FromSeconds(15));
     }
 
     public bool Disconnect()

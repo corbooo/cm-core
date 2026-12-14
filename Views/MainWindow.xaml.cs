@@ -275,6 +275,12 @@ public partial class MainWindow : Window
     {
         if (_linuxPowerBusy) return;
         if (!CoreDialog.Confirm(this, $"{char.ToUpper(action[0])}{action[1..]} OpenBench", $"Are you sure you want to {action} OpenBench?")) return;
+        if (_deskflowBusy || _deskflowService?.HasSession == true)
+        { 
+            CoreDialog.Notice(this, "Deskflow Active", "Stop Deskflow before restarting or shutting down OpenBench."); 
+            return;
+        }
+
         _linuxPowerBusy = true;
         ControlsPanel.IsEnabled = false;
         try

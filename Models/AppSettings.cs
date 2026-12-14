@@ -5,8 +5,6 @@ namespace CMCore.Models;
 
 public class AppSettings
 {
-    public int RefreshSeconds { get; set; } = 5;
-
     public string SshHost { get; set; } = "";
     public string MacAddress { get; set; } = "";
     public string BroadcastAddress { get; set; } = "";

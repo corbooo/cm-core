@@ -225,6 +225,7 @@
                                 <Button Content="Mirror Desktop" Style="{StaticResource CompactAccent}" Click="Mirror_Click" IsEnabled="{Binding IsEnabled, ElementName=MirrorButton}"/>
                                 <Button x:Name="ExtendButton" Content="Extend Desktop" Click="Extend_Click" IsEnabled="False"/>
                             </StackPanel>
+                            <Button x:Name="DeskflowButton" Content="Start Deskflow" Click="Deskflow_Click" ToolTip="Share the Windows keyboard and mouse with OpenBench"/>
                             <Button Content="Disconnect" Click="Disconnect_Click" IsEnabled="{Binding IsEnabled, ElementName=DisconnectButton}" Visibility="{Binding Visibility, ElementName=DisconnectButton}"/>
 
                             <Border Height="1" Background="{StaticResource BorderBrush}" Margin="2,10"/>
