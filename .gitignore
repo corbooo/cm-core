@@ -52,3 +52,5 @@ __pycache__/
 .DS_Store
 Thumbs.db
 [Dd]esktop.ini
+
+command_reference.md
