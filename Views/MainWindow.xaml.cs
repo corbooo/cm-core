@@ -121,6 +121,12 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OpenTvRemote_Click(object sender, RoutedEventArgs e)
+    {
+        var remote = new TvRemoteWindow(_tvService) { Owner = this };
+        remote.ShowDialog();
+    }
+
     private async void TvRefresh_Click(object sender, RoutedEventArgs e) { await RefreshTvStatusAsync(); }
     private async void TvWake_Click(object sender, RoutedEventArgs e)
     {

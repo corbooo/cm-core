@@ -22,9 +22,7 @@ public class DeviceDiscoveryService
         {
             // Our current network uses a /24 subnet.
             string broadcast = AppSettings.Current.BroadcastAddress;
-
             string prefix = broadcast[..(broadcast.LastIndexOf('.') + 1)];
-
             var candidates = await ReadCacheAsync(prefix);
 
             if (_host is not null && candidates.Contains(_host) && await CanConnectAsync(_host)) return _host;
@@ -56,10 +54,7 @@ public class DeviceDiscoveryService
 
             return null;
         }
-        finally
-        {
-            _gate.Release();
-        }
+        finally { _gate.Release(); }
     }
 
     private async Task<string[]> ReadCacheAsync(string prefix)
@@ -74,13 +69,11 @@ public class DeviceDiscoveryService
         };
 
         using var process = Process.Start(startInfo) ?? throw new Exception("Unable to read ARP cache.");
-
         string output = await process.StandardOutput.ReadToEndAsync();
 
         await process.WaitForExitAsync();
 
         string mac = AppSettings.Current.TvMacAddress.Replace(':', '-');
-
         var addresses = new List<string>();
 
         foreach (string line in output.Split('\n'))
@@ -105,21 +98,14 @@ public class DeviceDiscoveryService
             {
                 using var ping = new Ping();
 
-                try
-                {
-                    await ping.SendPingAsync($"{prefix}{number}", 300);
-                }
-                catch (PingException)
-                {
-                    // Device unavailable.
-                }
+                try { await ping.SendPingAsync($"{prefix}{number}", 300); }
+                catch (PingException) { /* Device unavailable.*/ }
             });
     }
 
     private async Task<bool> CanConnectAsync(string host)
     {
         using var client = new TcpClient();
-
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
 
         try
@@ -127,13 +113,7 @@ public class DeviceDiscoveryService
             await client.ConnectAsync(host, 8002, timeout.Token);
             return true;
         }
-        catch (SocketException)
-        {
-            return false;
-        }
-        catch (OperationCanceledException)
-        {
-            return false;
-        }
+        catch (SocketException) { return false; }
+        catch (OperationCanceledException) { return false; }
     }
 }

@@ -124,6 +124,8 @@
                                 <Button Content="Power" Tag="KEY_POWER" Click="TvKey_Click" Height="54"/>
                             </UniformGrid>
 
+                            <Button Content="Open TV Remote" Style="{StaticResource AccentButton}" Click="OpenTvRemote_Click" Margin="3,10,3,3"/>
+
                             <Border Background="#22282C" CornerRadius="7" Padding="10" Margin="3,12,3,0">
                                 <TextBlock x:Name="TvStatusText" Text="Ready" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                             </Border>

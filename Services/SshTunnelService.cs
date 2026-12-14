@@ -28,7 +28,6 @@ public class SshTunnelService
         };
 
         var process = Process.Start(startInfo) ?? throw new Exception("Failed to start SSH tunnel.");
-
         var errorTask = process.StandardError.ReadToEndAsync();
 
         try
@@ -36,7 +35,6 @@ public class SshTunnelService
             for (int i = 0; i < 100; i++)
             {
                 if (process.HasExited) throw new Exception(await errorTask);
-
                 if (IsPortInUse()) return process;
 
                 await Task.Delay(100);
@@ -58,14 +56,8 @@ public class SshTunnelService
     {
         if (!process.HasExited)
         {
-            try
-            {
-                process.Kill();
-            }
-            catch (InvalidOperationException) when (process.HasExited)
-            {
-                // SSH already exited.
-            }
+            try { process.Kill(); }
+            catch (InvalidOperationException) when (process.HasExited) { /* SSH already exited. */ }
         }
 
         await process.WaitForExitAsync();

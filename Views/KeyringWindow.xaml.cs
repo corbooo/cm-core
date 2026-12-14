@@ -7,7 +7,6 @@ public partial class KeyringWindow : Window
     public KeyringWindow()
     {
         InitializeComponent();
-
         Loaded += (_, _) => PasswordInput.Focus();
     }
 
@@ -22,7 +21,6 @@ public partial class KeyringWindow : Window
     private void Unlock_Click(object sender, RoutedEventArgs e)
     {
         if (PasswordInput.SecurePassword.Length == 0) return;
-
         DialogResult = true;
     }
 }

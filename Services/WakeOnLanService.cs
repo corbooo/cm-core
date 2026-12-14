@@ -12,7 +12,6 @@ public class WakeOnLanService
         if (mac.Length != 6) throw new ArgumentException("Invalid MAC address.");
 
         byte[] packet = new byte[102];
-
         Array.Fill(packet, (byte)0xFF, 0, 6);
 
         for (int i = 0; i < 16; i++)
@@ -24,7 +23,6 @@ public class WakeOnLanService
         client.EnableBroadcast = true;
 
         var endpoint = new IPEndPoint(IPAddress.Parse(broadcastAddress), 9);
-
         await client.SendAsync(packet, packet.Length, endpoint);
     }
 }

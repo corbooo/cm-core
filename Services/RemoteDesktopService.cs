@@ -22,7 +22,6 @@ public class RemoteDesktopService
         await UnlockKeyringAsync(requestPassword);
 
         string mode = extend ? "extend" : "mirror-primary";
-
         string currentMode = await _sshService.ExecuteAsync($"gsettings get {Schema} screen-share-mode");
 
         if (currentMode.Trim('\'') != mode)
@@ -44,25 +43,19 @@ public class RemoteDesktopService
             startInfo.ArgumentList.Add(rdpPath);
 
             using var desktop = Process.Start(startInfo) ?? throw new Exception("Failed to launch Remote Desktop.");
-
             _desktopProcess = desktop;
 
             try
             {
                 SessionChanged?.Invoke(true);
-
                 await desktop.WaitForExitAsync();
             }
             finally{
                 _desktopProcess = null;
-
                 SessionChanged?.Invoke(false);
             }
         }
-        finally
-        {
-            await _tunnelService.StopAsync(tunnel);
-        }
+        finally {  await _tunnelService.StopAsync(tunnel); }
     }
 
     private async Task UnlockKeyringAsync(Func<string?> requestPassword)
@@ -74,11 +67,9 @@ public class RemoteDesktopService
             "org.freedesktop.Secret.Collection Locked");
         
         if (status == "b false") return;
-
         if (status != "b true") throw new Exception("Unknown keyring status.");
 
         string? password = requestPassword();
-
         if (password == null) throw new OperationCanceledException();
 
         await _sshService.ExecuteAsync("python3 ~/.local/bin/cm-core-unlock.py --stdin", password);
@@ -87,7 +78,6 @@ public class RemoteDesktopService
     public bool Disconnect()
     {
         if (_desktopProcess == null || _desktopProcess.HasExited) return false;
-
         return _desktopProcess.CloseMainWindow();
     }
 }

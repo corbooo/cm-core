@@ -35,7 +35,6 @@ public class SamsungTvService
         for (int i = 0; i < 5; i++)
         {
             await _wakeService.WakeAsync(AppSettings.Current.TvMacAddress, AppSettings.Current.BroadcastAddress);
-
             if (i < 4) await Task.Delay(1000);
         }
     }
@@ -48,11 +47,9 @@ public class SamsungTvService
     public async Task SendKeyAsync(string key)
     {
         string host = await _discovery.FindTvAsync() ?? throw new Exception("Unable to locate Samsung TV.");
-
         string tokenPath = GetTokenPath();
 
         if (!File.Exists(tokenPath)) throw new Exception("TV authentication token not found.");
-
         string token = (await File.ReadAllTextAsync(tokenPath)).Trim();
 
         if (string.IsNullOrWhiteSpace(token)) throw new Exception("TV authentication token is empty.");
@@ -71,9 +68,7 @@ public class SamsungTvService
 
         socket.Options.RemoteCertificateValidationCallback = (_, certificate, _, _) => {
             if (certificate == null) return false;
-
             string hash = Convert.ToHexString(SHA256.HashData(certificate.GetRawCertData()));
-
             return string.Equals(hash, fingerprint, StringComparison.OrdinalIgnoreCase);
         };
 
@@ -94,7 +89,6 @@ public class SamsungTvService
                 string? eventName = eventProperty.GetString();
 
                 if (eventName == "ms.channel.unauthorized") throw new Exception("TV authorization denied.");
-
                 if (eventName == "ms.channel.connect")
                 {
                     if (root.TryGetProperty("data", out var data) && data.TryGetProperty("token", out var newToken))
@@ -127,14 +121,8 @@ public class SamsungTvService
             await socket.SendAsync(new ArraySegment<byte>(payload), WebSocketMessageType.Text, true, timeout.Token);
             await Task.Delay(500);
         }
-        catch (OperationCanceledException)
-        {
-            throw new Exception("TV connection timed out.");
-        }
-        catch (WebSocketException)
-        {
-            throw new Exception("TV connection failed. Check connectivity and certificate.");
-        }
+        catch (OperationCanceledException) { throw new Exception("TV connection timed out."); }
+        catch (WebSocketException) { throw new Exception("TV connection failed. Check connectivity and certificate."); }
     }
 
     private string GetTokenPath()
@@ -149,9 +137,7 @@ public class SamsungTvService
     private async Task<string> ReceiveMessageAsync(ClientWebSocket socket, CancellationToken cancellationToken)
     {
         byte[] buffer = new byte[4096];
-
         using var message = new MemoryStream();
-
         WebSocketReceiveResult result;
 
         do
@@ -172,7 +158,6 @@ public class SamsungTvService
     private async Task<XDocument> SendVolumeRequestAsync(string action, string arguments = "")
     {
         string host = await _discovery.FindTvAsync() ?? throw new Exception("Unable to locate Samsung TV.");
-
         const string service = "urn:schemas-upnp-org:service:RenderingControl:1";
 
         string body = $"""
@@ -193,11 +178,9 @@ public class SamsungTvService
         using var request = new HttpRequestMessage(HttpMethod.Post, $"http://{host}:9197/upnp/control/RenderingControl1");
 
         request.Headers.TryAddWithoutValidation("SOAPACTION", $"\"{service}#{action}\"");
-
         request.Content = new StringContent(body, Encoding.UTF8, "text/xml");
 
         using var response = await _httpClient.SendAsync(request);
-
         response.EnsureSuccessStatusCode();
 
         string xml = await response.Content.ReadAsStringAsync();
@@ -208,7 +191,6 @@ public class SamsungTvService
     public async Task<int> GetVolumeAsync()
     {
         var response = await SendVolumeRequestAsync("GetVolume");
-
         string? value = response.Descendants().FirstOrDefault(e => e.Name.LocalName == "CurrentVolume")?.Value;
 
         if (!int.TryParse(value, out int volume) || volume < 0 || volume > 100) throw new Exception("Invalid TV volume response.");
@@ -219,7 +201,6 @@ public class SamsungTvService
     private async Task SetVolumeAsync(int volume)
     {
         if (volume < 0 || volume > 100) throw new ArgumentOutOfRangeException(nameof(volume));
-
         await SendVolumeRequestAsync("SetVolume", $"<DesiredVolume>{volume}</DesiredVolume>");
     }
 
@@ -230,7 +211,6 @@ public class SamsungTvService
         try
         {
             int current = await GetVolumeAsync();
-
             int desired = Math.Clamp(relative ? current + value : value, 0, 100);
 
             if (desired > SafeVolumeLimit && desired > current)
