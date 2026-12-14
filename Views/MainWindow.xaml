@@ -91,7 +91,7 @@
                                 <Button x:Name="ExtendButton" Content="Extend Desktop" Click="Extend_Click"/>
                             </StackPanel>
 
-                            <Button x:Name="DisconnectButton" Content="Disconnect" IsEnabled="False" Click="Disconnect_Click"/>
+                            <Button x:Name="DisconnectButton" Content="Disconnect" IsEnabled="False" Click="Disconnect_Click" Visibility="Collapsed"/>
 
                             <Border Background="#22282C" CornerRadius="7" Padding="10" Margin="3,12,3,0">
                                 <TextBlock x:Name="OutputText" Text="Ready" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>

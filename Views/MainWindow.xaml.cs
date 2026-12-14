@@ -24,7 +24,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        _desktopService.SessionChanged += active => { DisconnectButton.IsEnabled = active; };
+        _desktopService.SessionChanged += active => {
+            DisconnectButton.IsEnabled = active;
+            DisconnectButton.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+        };
 
         _statusTimer.Tick += async (_, _) => await RefreshStatusAsync();
 
@@ -180,6 +183,21 @@ public partial class MainWindow : Window
             TvStatusText.Text = "Sending command...";
             TvStatusText.Foreground = Brushes.Gray;
 
+            if (key == "KEY_VOLUP" || key == "KEY_VOLDOWN")
+            {
+                int? volume = await _tvService.ChangeVolumeAsync(key == "KEY_VOLUP" ? 1 : -1, true, ConfirmVolume);
+
+                if (volume is null)
+                {
+                    TvStatusText.Text = "Volume change cancelled.";
+                    return;
+                }
+
+                TvStatusText.Text = $"Volume: {volume}";
+                TvStatusText.Foreground = Brushes.LightGreen;
+                return;
+            }
+
             await _tvService.SendKeyAsync(key);
 
             TvStatusText.Text = "Command sent";
@@ -290,5 +308,18 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() == true) return dialog.TakePassword();
 
         return null;
+    }
+
+    private bool ConfirmVolume(int current, int desired)
+    {
+        return MessageBox.Show(
+            this,
+            $"Increase TV volume from {current} to {desired}?\n\n" +
+            "This may be excessively loud.",
+            "High Volume Warning",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No)
+            == MessageBoxResult.Yes;
     }
 }

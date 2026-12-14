@@ -1,9 +1,11 @@
 using System.IO;
+using System.Net.Http;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Xml.Linq;
 
 using CMCore.Models;
 
@@ -13,6 +15,20 @@ public class SamsungTvService
 {
     private readonly WakeOnLanService _wakeService = new();
     private readonly DeviceDiscoveryService _discovery = new();
+
+    private const int SafeVolumeLimit = 5;
+
+    private readonly SemaphoreSlim _volumeGate = new(1, 1);
+
+    private static readonly HttpClient _httpClient = new(
+        new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            UseProxy = false
+        })
+    {
+        Timeout = TimeSpan.FromSeconds(5),
+    };
 
     public async Task WakeAsync()
     {
@@ -151,5 +167,84 @@ public class SamsungTvService
         while (!result.EndOfMessage);
 
         return Encoding.UTF8.GetString(message.ToArray());
+    }
+
+    private async Task<XDocument> SendVolumeRequestAsync(string action, string arguments = "")
+    {
+        string host = await _discovery.FindTvAsync() ?? throw new Exception("Unable to locate Samsung TV.");
+
+        const string service = "urn:schemas-upnp-org:service:RenderingControl:1";
+
+        string body = $"""
+            <?xml version="1.0"?>
+            <s:Envelope
+                xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"
+                s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+                <s:Body>
+                    <u:{action} xmlns:u="{service}">
+                        <InstanceID>0</InstanceID>
+                        <Channel>Master</Channel>
+                        {arguments}
+                    </u:{action}>
+                </s:Body>
+            </s:Envelope>
+            """;
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"http://{host}:9197/upnp/control/RenderingControl1");
+
+        request.Headers.TryAddWithoutValidation("SOAPACTION", $"\"{service}#{action}\"");
+
+        request.Content = new StringContent(body, Encoding.UTF8, "text/xml");
+
+        using var response = await _httpClient.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+
+        string xml = await response.Content.ReadAsStringAsync();
+
+        return XDocument.Parse(xml);
+    }
+
+    public async Task<int> GetVolumeAsync()
+    {
+        var response = await SendVolumeRequestAsync("GetVolume");
+
+        string? value = response.Descendants().FirstOrDefault(e => e.Name.LocalName == "CurrentVolume")?.Value;
+
+        if (!int.TryParse(value, out int volume) || volume < 0 || volume > 100) throw new Exception("Invalid TV volume response.");
+
+        return volume;
+    }
+
+    private async Task SetVolumeAsync(int volume)
+    {
+        if (volume < 0 || volume > 100) throw new ArgumentOutOfRangeException(nameof(volume));
+
+        await SendVolumeRequestAsync("SetVolume", $"<DesiredVolume>{volume}</DesiredVolume>");
+    }
+
+    public async Task<int?> ChangeVolumeAsync(int value, bool relative, Func<int, int, bool> confirm)
+    {
+        await _volumeGate.WaitAsync();
+
+        try
+        {
+            int current = await GetVolumeAsync();
+
+            int desired = Math.Clamp(relative ? current + value : value, 0, 100);
+
+            if (desired > SafeVolumeLimit && desired > current)
+            {
+                if (!confirm(current, desired)) return null;
+            }
+
+            if (desired != current) await SetVolumeAsync(desired);
+
+            return await GetVolumeAsync();
+        }
+        finally
+        {
+            _volumeGate.Release();
+        }
     }
 }
