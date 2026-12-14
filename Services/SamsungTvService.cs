@@ -12,6 +12,7 @@ namespace CMCore.Services;
 public class SamsungTvService
 {
     private readonly WakeOnLanService _wakeService = new();
+    private readonly DeviceDiscoveryService _discovery = new();
 
     public async Task WakeAsync()
     {
@@ -25,27 +26,13 @@ public class SamsungTvService
 
     public async Task<bool> IsReachableAsync()
     {
-        using var client = new TcpClient();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-
-        try
-        {
-            await client.ConnectAsync(AppSettings.Current.TvHost, 8002, timeout.Token);
-
-            return true;
-        }
-        catch (SocketException)
-        {
-            return false;
-        }
-        catch (OperationCanceledException)
-        {
-            return false;
-        }
+        return await _discovery.FindTvAsync() is not null;
     }
 
     public async Task SendKeyAsync(string key)
     {
+        string host = await _discovery.FindTvAsync() ?? throw new Exception("Unable to locate Samsung TV.");
+
         string tokenPath = GetTokenPath();
 
         if (!File.Exists(tokenPath)) throw new Exception("TV authentication token not found.");
@@ -59,7 +46,7 @@ public class SamsungTvService
 
         if (fingerprint.Length != 64) throw new Exception("TV certificate fingerprint is missing or invalid.");
 
-        var uri = new UriBuilder("wss", AppSettings.Current.TvHost, 8002, "/api/v2/channels/samsung.remote.control")
+        var uri = new UriBuilder("wss", host, 8002, "/api/v2/channels/samsung.remote.control")
         {
             Query = $"name={Uri.EscapeDataString(name)}" + $"&token={Uri.EscapeDataString(token)}"
         }.Uri;
