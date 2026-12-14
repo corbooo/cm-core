@@ -29,8 +29,6 @@ public class DeviceDiscoveryService
 
             if (_host is not null && candidates.Contains(_host) && await CanConnectAsync(_host)) return _host;
 
-            if (reachable && candidates.Contains(_host)) return _host;
-
             foreach (string ip in candidates)
             {
                 if (await CanConnectAsync(ip)) return _host = ip;
