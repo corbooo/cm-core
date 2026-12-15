@@ -38,7 +38,7 @@ public class DeskflowService
             _server = Process.Start(startInfo) ?? throw new Exception("Unable to start Deskflow server.");
 
             _clientMayBeRunning = true;
-            await _sshService.ExecuteAsync("systemd-run --user --unit=cm-core-deskflow --collect --service-type=exec /usr/bin/deskflow-core client", commandTimeout: TimeSpan.FromSeconds(12));
+            await _sshService.ExecuteAsync("systemd-run --user --unit=cm-core-deskflow --collect --service-type=exec /usr/bin/deskflow-core client \"${SSH_CONNECTION%% *}\"", commandTimeout: TimeSpan.FromSeconds(12));
 
             bool connected = false;
             for (int i = 0; i < 40; i++)
