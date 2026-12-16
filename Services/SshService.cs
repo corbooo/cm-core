@@ -1,8 +1,6 @@
 using System.Diagnostics;
 using System.Text;
 
-using CMCore.Models;
-
 namespace CMCore.Services;
 
 public class SshService
@@ -10,39 +8,26 @@ public class SshService
     public async Task<string> ExecuteAsync(string command, string? standardInput = null, TimeSpan? commandTimeout = null, CancellationToken cancellationToken = default)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        if (commandTimeout is not null) timeout.CancelAfter(commandTimeout.Value);
+        timeout.CancelAfter(commandTimeout ?? TimeSpan.FromSeconds(15));
         timeout.Token.ThrowIfCancellationRequested();
 
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "ssh",
-            RedirectStandardInput = standardInput != null,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
+        var startInfo = SshProcessFactory.Create();
+
+        startInfo.RedirectStandardInput = standardInput != null;
+        startInfo.RedirectStandardOutput = true;
 
         if (standardInput != null) { startInfo.StandardInputEncoding = new UTF8Encoding(false); }
 
-        startInfo.ArgumentList.Add("-T");
-        startInfo.ArgumentList.Add("-o");
-        startInfo.ArgumentList.Add("BatchMode=yes");
-        startInfo.ArgumentList.Add("-o");
-        startInfo.ArgumentList.Add("ConnectTimeout=5");
-        startInfo.ArgumentList.Add(AppSettings.Current.SshHost);
+        SshProcessFactory.AddOption(startInfo, "ClearAllForwardings=yes");
+
+        startInfo.ArgumentList.Add(SshProcessFactory.GetHost());
         startInfo.ArgumentList.Add(command);
 
         using var process = Process.Start(startInfo) ?? throw new Exception("Failed to start SSH.");
-        using var registration = timeout.Token.Register(() =>
-        {
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch (InvalidOperationException) { }
-            catch (System.ComponentModel.Win32Exception) { }
-        });
+        using var registration = timeout.Token.Register(() => ProcessCleanup.RequestStop(process));
 
-        var outputTask = process.StandardOutput.ReadToEndAsync();
-        var errorTask = process.StandardError.ReadToEndAsync();
+        var outputTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
+        var errorTask = process.StandardError.ReadToEndAsync(timeout.Token);
 
         try
         {
@@ -65,6 +50,15 @@ public class SshService
         {
             cancellationToken.ThrowIfCancellationRequested();
             throw new TimeoutException("SSH command timed out.");
+        }
+        finally
+        {
+            timeout.Cancel();
+
+            await ProcessCleanup.StopAsync(process).ConfigureAwait(false);
+
+            try { await Task.WhenAll(outputTask, errorTask).WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false); }
+            catch (Exception) { /* Do not replace the original command error with a secondary stream cleanup error. */ }
         }
     }
 }

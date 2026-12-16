@@ -31,6 +31,7 @@ public class DeskflowService
             var startInfo = new ProcessStartInfo
             {
                 FileName = ServerPath,
+                WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
@@ -51,6 +52,7 @@ public class DeskflowService
 
             await _sshService.ExecuteAsync($"systemctl --user is-active --quiet {Unit}", commandTimeout: TimeSpan.FromSeconds(10));
             if (!LocalRunning) throw new Exception("Deskflow server exited during startup.");
+
             return connected;
         }
         catch (Exception ex)
@@ -69,12 +71,8 @@ public class DeskflowService
         {
             try
             {
-                if (!_server.HasExited)
-                {
-                    try { _server.Kill(); }
-                    catch (InvalidOperationException) when (_server.HasExited) { }
-                    await _server.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
-                }
+                if (!await ProcessCleanup.StopAsync(_server)) { throw new InvalidOperationException("Unable to stop the Deskflow server."); }
+
                 _server.Dispose();
                 _server = null;
             }
@@ -85,9 +83,7 @@ public class DeskflowService
         {
             try
             {
-                await _sshService.ExecuteAsync(
-                    $"if [ \"$(systemctl --user show -p LoadState --value {Unit})\" = not-found ]; then exit 0; fi; systemctl --user stop {Unit}",
-                    commandTimeout: TimeSpan.FromSeconds(12));
+                await _sshService.ExecuteAsync($"if [ \"$(systemctl --user show -p LoadState --value {Unit})\" = not-found ]; then exit 0; fi; systemctl --user stop {Unit}", commandTimeout: TimeSpan.FromSeconds(12));
                 _clientMayBeRunning = false;
             }
             catch (Exception ex) { errors.Add($"Ubuntu: {ex.Message}"); }

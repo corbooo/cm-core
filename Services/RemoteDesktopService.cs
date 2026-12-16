@@ -36,8 +36,9 @@ public class RemoteDesktopService
         {
             var startInfo = new ProcessStartInfo
             {
-                FileName = "mstsc.exe",
-                UseShellExecute = false,
+                FileName = Path.Combine(Environment.SystemDirectory, "mstsc.exe"),
+                WorkingDirectory = Environment.SystemDirectory,
+                UseShellExecute = false
             };
 
             startInfo.ArgumentList.Add(rdpPath);

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -47,19 +48,7 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => { if (IsLoaded) UpdateStatusTimers(); };
         Closed += (_, _) => { _statusTimer.Stop(); _tvStatusTimer.Stop(); };
 
-        Closing += (_, e) =>
-        {
-            if (_tvRemoteView?.IsBusy == true || !TvKeysPanel.IsEnabled || !TvWakeButton.IsEnabled || _linuxPowerBusy)
-            {
-                e.Cancel = true;
-                return;
-            }
-            if (_desktopSessionActive)
-            {
-                e.Cancel = true;
-                CoreDialog.Notice(this, "Remote Desktop Active", "Disconnect Remote Desktop before exiting CM Core.");
-            }
-        };
+        Closing += MainWindow_Closing;
     }
 
     private async Task RefreshStatusAsync(bool manual = false)
@@ -281,6 +270,11 @@ public partial class MainWindow : Window
             CoreDialog.Notice(this, "Deskflow Active", "Stop Deskflow before restarting or shutting down OpenBench."); 
             return;
         }
+        if (_desktopSessionActive) 
+        {
+            CoreDialog.Notice(this, "Remote Desktop Active", "Disconnect Remote Desktop before restarting or shutting down OpenBench.");
+            return;
+        }
 
         _linuxPowerBusy = true;
         ControlsPanel.IsEnabled = false;
@@ -351,5 +345,34 @@ public partial class MainWindow : Window
     private bool ConfirmVolume(int current, int desired)
     {
         return CoreDialog.Confirm(this, "High Volume Warning", $"Increase TV volume from {current} to {desired}?\n\nThis may be excessively loud.");
+    }
+
+    private void MainWindow_Closing(object? sender, CancelEventArgs e)
+    {
+        if (_tvRemoteView?.IsBusy == true || !TvKeysPanel.IsEnabled || !TvWakeButton.IsEnabled || _linuxPowerBusy || _deskflowBusy)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        if (_desktopSessionActive)
+        {
+            e.Cancel = true;
+
+            CoreDialog.Notice(this, "Remote Desktop Active", "Disconnect Remote Desktop before exiting CM Core.");
+            return;
+        }
+
+        if (_deskflowService?.HasSession != true) return;
+
+        if (!_deskflowService.LocalRunning)
+        {
+            e.Cancel = !CoreDialog.Confirm(this, "Deskflow Cleanup", "The Ubuntu Deskflow client may still be running. Close CM Core anyway?");
+            return;
+        }
+
+        e.Cancel = true;
+
+        CoreDialog.Notice(this, "Deskflow Active", "Stop Deskflow before exiting CM Core.");
     }
 }

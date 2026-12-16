@@ -41,7 +41,6 @@ public class DeviceDiscoveryService
 
             _host = null;
 
-            // Limit active discovery to once per minute.
             if (DateTime.UtcNow < _nextScan) return null;
 
             _nextScan = DateTime.UtcNow.AddMinutes(1);
@@ -93,6 +92,7 @@ public class DeviceDiscoveryService
         var startInfo = new ProcessStartInfo
         {
             FileName = Path.Combine(Environment.SystemDirectory, "arp.exe"),
+            WorkingDirectory = Environment.SystemDirectory,
             Arguments = "-a",
             RedirectStandardOutput = true,
             UseShellExecute = false,

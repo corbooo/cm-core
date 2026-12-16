@@ -16,7 +16,6 @@ public partial class MainWindow
         if (_deskflowService == null)
         {
             _deskflowService = new DeskflowService(_sshService);
-            Closing += Deskflow_Closing;
         }
 
         _deskflowBusy = true;
@@ -44,21 +43,5 @@ public partial class MainWindow
             DeskflowButton.Content = _deskflowService.HasSession ? "Stop Deskflow" : "Start Deskflow";
             DeskflowButton.IsEnabled = true;
         }
-    }
-
-    private void Deskflow_Closing(object? sender, CancelEventArgs e)
-    {
-        if (e.Cancel) return;
-        if (_deskflowBusy) { e.Cancel = true; return; }
-        if (_deskflowService?.HasSession != true) return;
-
-        if (!_deskflowService.LocalRunning)
-        {
-            e.Cancel = !CoreDialog.Confirm(this, "Deskflow Cleanup", "The Ubuntu Deskflow client may still be running. Close CM Core anyway?");
-            return;
-        }
-
-        e.Cancel = true;
-        CoreDialog.Notice(this, "Deskflow Active", "Stop Deskflow before exiting CM Core.");
     }
 }
