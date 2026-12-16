@@ -11,7 +11,6 @@ public partial class MainWindow
 {
     private OpenBenchService _openBenchService = null!;
     private readonly DispatcherTimer _hardwareTimer = new();
-    private readonly CancellationTokenSource _openBenchLifetime = new();
     private int _hardwareRefreshSeconds = 0;
     private bool _hardwareBusy, _mediaBusy;
     private DateTime? _hardwareUpdated;
@@ -21,16 +20,13 @@ public partial class MainWindow
     private void InitializeOpenBench()
     {
         _openBenchService = new OpenBenchService(_sshService);
+
         _hardwareTimer.Tick += async (_, _) => await RefreshHardwareAsync();
+
         StateChanged += (_, _) => { if (IsLoaded) UpdateHardwareTimer(); };
-        Closed += (_, _) =>
-        {
-            _hardwareTimer.Stop();
-            _openBenchLifetime.Cancel();
-        };
     }
 
-    private bool CanMonitorHardware => OpenBenchHost.Visibility == Visibility.Visible && WindowState != WindowState.Minimized && !_openBenchLifetime.IsCancellationRequested;
+    private bool CanMonitorHardware => OpenBenchHost.Visibility == Visibility.Visible && WindowState != WindowState.Minimized && !_appLifetime.IsCancellationRequested;
 
     private void UpdateHardwareTimer()
     {
@@ -72,8 +68,8 @@ public partial class MainWindow
 
         try
         {
-            var data = await _openBenchService.GetHardwareAsync(includeGpu, _openBenchLifetime.Token);
-            if (_openBenchLifetime.IsCancellationRequested) return;
+            var data = await _openBenchService.GetHardwareAsync(includeGpu, _appLifetime.Token);
+            if (_appLifetime.IsCancellationRequested) return;
 
             CpuText.Text = $"{data.CpuPercent:0}% · {Temperature(data.CpuTemp)}";
             CpuBar.Value = Math.Clamp(data.CpuPercent, 0, 100);
@@ -88,12 +84,12 @@ public partial class MainWindow
             _hardwareDuration = watch.Elapsed.TotalMilliseconds;
             _hardwareError = null;
         }
-        catch (OperationCanceledException) when (_openBenchLifetime.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
         catch (Exception ex) { _hardwareError = ex.Message; }
         finally
         {
             _hardwareBusy = false;
-            if (!_openBenchLifetime.IsCancellationRequested)
+            if (!_appLifetime.IsCancellationRequested)
             {
                 HardwareRefreshButton.IsEnabled = true;
                 UpdateHardwareStatus();
@@ -105,12 +101,12 @@ public partial class MainWindow
     {
         try
         {
-            await Task.Delay(TimeSpan.FromSeconds(delaySeconds), _openBenchLifetime.Token);
-            if (_openBenchLifetime.IsCancellationRequested) return;
+            await Task.Delay(TimeSpan.FromSeconds(delaySeconds), _appLifetime.Token);
+            if (_appLifetime.IsCancellationRequested) return;
             if (tv) await RefreshTvStatusAsync();
             else await RefreshStatusAsync();
         }
-        catch (OperationCanceledException) when (_openBenchLifetime.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
     }
 
     private static string Temperature(double? value) => value is double temp ? $"{temp:0}°C" : "—°C";
@@ -129,7 +125,7 @@ public partial class MainWindow
 
     private async Task RefreshMediaAsync(string? action = null)
     {
-        if (_mediaBusy || _openBenchLifetime.IsCancellationRequested) return;
+        if (_mediaBusy || _appLifetime.IsCancellationRequested) return;
 
         _mediaBusy = true;
         MediaControls.IsEnabled = false;
@@ -137,13 +133,13 @@ public partial class MainWindow
 
         try
         {
-            var media = await _openBenchService.GetMediaAsync(action, _openBenchLifetime.Token);
-            if (_openBenchLifetime.IsCancellationRequested) return;
+            var media = await _openBenchService.GetMediaAsync(action, _appLifetime.Token);
+            if (_appLifetime.IsCancellationRequested) return;
             MediaTrackText.Text = media.Track;
             MediaStatusText.Text = media.Status;
             MediaPlayButton.Content = media.Status == "Playing" ? "Pause" : "Play";
         }
-        catch (OperationCanceledException) when (_openBenchLifetime.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
         catch (Exception ex)
         {
             MediaTrackText.Text = "Player unavailable";
@@ -152,7 +148,7 @@ public partial class MainWindow
         finally
         {
             _mediaBusy = false;
-            if (!_openBenchLifetime.IsCancellationRequested) MediaControls.IsEnabled = true;
+            if (!_appLifetime.IsCancellationRequested) MediaControls.IsEnabled = true;
         }
     }
 }

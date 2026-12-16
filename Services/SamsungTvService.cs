@@ -43,15 +43,9 @@ public class SamsungTvService
         }
     }
 
-    public async Task<bool> IsReachableAsync()
-    {
-        return await _discovery.FindTvAsync() is not null;
-    }
+    public async Task<bool> IsReachableAsync(CancellationToken cancellationToken = default) { return await _discovery.FindTvAsync(cancellationToken) is not null; }
 
-public Task PairAsync()
-{
-    return ExecuteRemoteAsync(null);
-}
+    public Task PairAsync() { return ExecuteRemoteAsync(null); }
 
     public Task SendKeyAsync(string key)
     {

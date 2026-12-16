@@ -21,6 +21,8 @@ public partial class MainWindow : Window
     private bool _linuxStatusChecking, _linuxPowerBusy, _tvStatusChecking;
     private int _dashboardRefreshSeconds = 0;
 
+    private readonly CancellationTokenSource _appLifetime = new();
+
     private readonly DispatcherTimer _statusTimer = new();
     private readonly DispatcherTimer _tvStatusTimer = new();
 
@@ -46,14 +48,14 @@ public partial class MainWindow : Window
         };
 
         StateChanged += (_, _) => { if (IsLoaded) UpdateStatusTimers(); };
-        Closed += (_, _) => { _statusTimer.Stop(); _tvStatusTimer.Stop(); };
 
         Closing += MainWindow_Closing;
+        Closed += MainWindow_Closed;
     }
 
     private async Task RefreshStatusAsync(bool manual = false)
     {
-        if (_linuxStatusChecking || _linuxPowerBusy || _openBenchLifetime.IsCancellationRequested) return;
+        if (_linuxStatusChecking || _linuxPowerBusy || _appLifetime.IsCancellationRequested) return;
         _linuxStatusChecking = true;
 
         if (manual)
@@ -65,18 +67,18 @@ public partial class MainWindow : Window
 
         try
         {
-            string uptime = await _sshService.ExecuteAsync("uptime -p", commandTimeout: TimeSpan.FromSeconds(10), cancellationToken: _openBenchLifetime.Token);
-            if (_linuxPowerBusy || _openBenchLifetime.IsCancellationRequested) return;
+            string uptime = await _sshService.ExecuteAsync("uptime -p", commandTimeout: TimeSpan.FromSeconds(10), cancellationToken: _appLifetime.Token);
+            if (_linuxPowerBusy || _appLifetime.IsCancellationRequested) return;
 
             StatusText.Text = "Online";
             StatusText.Foreground = Brushes.LightGreen;
             UptimeText.Text = $"Uptime: {uptime}";
             SetPowerButtons(true);
         }
-        catch (OperationCanceledException) when (_openBenchLifetime.IsCancellationRequested) { }
+        catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            if (_linuxPowerBusy || _openBenchLifetime.IsCancellationRequested) return;
+            if (_linuxPowerBusy || _appLifetime.IsCancellationRequested) return;
             StatusText.Text = "Unavailable";
             StatusText.Foreground = Brushes.OrangeRed;
             UptimeText.Text = "Uptime: Unknown";
@@ -189,26 +191,26 @@ public partial class MainWindow : Window
 
     private async Task RefreshTvStatusAsync()
     {
-        if (_tvStatusChecking || _openBenchLifetime.IsCancellationRequested) return;
+        if (_tvStatusChecking || _appLifetime.IsCancellationRequested) return;
         _tvStatusChecking = true;
         TvRefreshButton.IsEnabled = false;
         try
         {
-            bool reachable = await _tvService.IsReachableAsync();
-            if (_openBenchLifetime.IsCancellationRequested) return;
+            bool reachable = await _tvService.IsReachableAsync(_appLifetime.Token);
+            if (_appLifetime.IsCancellationRequested) return;
             TvAvailabilityText.Text = reachable ? "Control available" : "Control unavailable";
             TvAvailabilityText.Foreground = reachable ? Brushes.LightGreen : Brushes.OrangeRed;
         }
         catch (Exception)
         {
-            if (_openBenchLifetime.IsCancellationRequested) return;
+            if (_appLifetime.IsCancellationRequested) return;
             TvAvailabilityText.Text = "Status unknown";
             TvAvailabilityText.Foreground = Brushes.Gray;
         }
         finally
         {
             _tvStatusChecking = false;
-            if (!_openBenchLifetime.IsCancellationRequested) TvRefreshButton.IsEnabled = true;
+            if (!_appLifetime.IsCancellationRequested) TvRefreshButton.IsEnabled = true;
         }
     }
 
@@ -384,5 +386,14 @@ public partial class MainWindow : Window
         e.Cancel = true;
 
         CoreDialog.Notice(this, "Deskflow Active", "Stop Deskflow before exiting CM Core.");
+    }
+
+    private void MainWindow_Closed(object? sender, EventArgs e)
+    {
+        _statusTimer.Stop();
+        _tvStatusTimer.Stop();
+        _hardwareTimer.Stop();
+
+        _appLifetime.Cancel();
     }
 }

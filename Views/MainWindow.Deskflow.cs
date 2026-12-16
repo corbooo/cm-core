@@ -11,7 +11,7 @@ public partial class MainWindow
 
     private async void Deskflow_Click(object sender, RoutedEventArgs e)
     {
-        if (_deskflowBusy || _linuxPowerBusy || _openBenchLifetime.IsCancellationRequested) return;
+        if (_deskflowBusy || _linuxPowerBusy || _appLifetime.IsCancellationRequested) return;
 
         if (_deskflowService == null)
         {

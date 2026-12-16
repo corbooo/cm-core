@@ -20,9 +20,9 @@ public class DeviceDiscoveryService
 
     private DateTime _nextScan = DateTime.MinValue;
 
-    public async Task<string?> FindTvAsync()
+    public async Task<string?> FindTvAsync(CancellationToken cancellationToken = default)
     {
-        await _gate.WaitAsync();
+        await _gate.WaitAsync(cancellationToken);
 
         try
         {
@@ -33,11 +33,11 @@ public class DeviceDiscoveryService
             if (string.IsNullOrWhiteSpace(fingerprint) || fingerprint.Length != 64 || !fingerprint.All(Uri.IsHexDigit)) { throw new InvalidOperationException("TV certificate fingerprint is missing or invalid."); }
 
             string prefix = GetSubnetPrefix();
-            var candidates = await ReadCacheAsync();
+            var candidates = await ReadCacheAsync(cancellationToken);
 
-            if (_host is not null && candidates.Contains(_host) && await VerifyTvAsync(_host)) { return _host; }
+            if (_host is not null && candidates.Contains(_host) && await VerifyTvAsync(_host, cancellationToken)) { return _host; }
 
-            foreach (string ip in candidates.Where(ip => ip != _host)) { if (await VerifyTvAsync(ip)) return _host = ip; }
+            foreach (string ip in candidates.Where(ip => ip != _host)) { if (await VerifyTvAsync(ip, cancellationToken)) return _host = ip; }
 
             _host = null;
 
@@ -45,11 +45,11 @@ public class DeviceDiscoveryService
 
             _nextScan = DateTime.UtcNow.AddMinutes(1);
 
-            await ScanSubnetAsync(prefix);
+            await ScanSubnetAsync(prefix, cancellationToken);
 
             if (!IsOnHomeNetwork()) return null;
 
-            foreach (string ip in await ReadCacheAsync()) { if (await VerifyTvAsync(ip)) return _host = ip; }
+            foreach (string ip in await ReadCacheAsync(cancellationToken)) { if (await VerifyTvAsync(ip, cancellationToken)) return _host = ip; }
 
             return null;
         }
@@ -87,7 +87,7 @@ public class DeviceDiscoveryService
 
     internal static void RequireHomeNetwork() { if (!IsOnHomeNetwork()) { throw new InvalidOperationException("Connect to the configured home network."); } }
 
-    private async Task<string[]> ReadCacheAsync()
+    private async Task<string[]> ReadCacheAsync(CancellationToken cancellationToken)
     {
         var startInfo = new ProcessStartInfo
         {
@@ -100,9 +100,12 @@ public class DeviceDiscoveryService
         };
 
         using var process = Process.Start(startInfo) ?? throw new Exception("Unable to read ARP cache.");
-        string output = await process.StandardOutput.ReadToEndAsync();
 
-        await process.WaitForExitAsync();
+        using var registration = cancellationToken.Register(() => ProcessCleanup.RequestStop(process));
+
+        string output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
+
+        await process.WaitForExitAsync(cancellationToken);
 
         string mac = AppSettings.Current.TvMacAddress.Replace(':', '-');
         var addresses = new List<string>();
@@ -117,28 +120,34 @@ public class DeviceDiscoveryService
         return addresses.Distinct().ToArray();
     }
 
-    private async Task ScanSubnetAsync(string prefix)
+    private async Task ScanSubnetAsync(string prefix, CancellationToken cancellationToken)
     {
         if (!IsOnHomeNetwork()) return;
 
         await Parallel.ForEachAsync(
             Enumerable.Range(1, 254),
-            new ParallelOptions { MaxDegreeOfParallelism = 24 },
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = 24,
+                CancellationToken = cancellationToken
+            },
             async (number, _) =>
             {
                 using var ping = new Ping();
 
                 try { await ping.SendPingAsync($"{prefix}{number}", 300); }
-                catch (PingException) { /* Device unavailable.*/ }
+                catch (PingException) { /* Device unavailable. */ }
             });
     }
 
-    internal static async Task<bool> VerifyTvAsync(string host)
+    internal static async Task<bool> VerifyTvAsync(string host, CancellationToken cancellationToken = default)
     {
         if (!IsOnHomeNetwork() || !IsHomeAddress(host)) return false;
 
         using var client = new TcpClient(AddressFamily.InterNetwork);
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        timeout.CancelAfter(TimeSpan.FromSeconds(3));
 
         try
         {
@@ -151,6 +160,7 @@ public class DeviceDiscoveryService
             return ssl.IsAuthenticated && ssl.IsEncrypted && IsOnHomeNetwork();
         }
         catch (Exception ex) when (ex is SocketException or IOException or AuthenticationException or OperationCanceledException) { return false; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
     }
 
     internal static bool MatchesCertificate(X509Certificate? certificate)
