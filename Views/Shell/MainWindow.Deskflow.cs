@@ -13,9 +13,11 @@ public partial class MainWindow
     private async void Deskflow_Click(object sender, RoutedEventArgs e)
     {
         if (_deskflowBusy || _linuxPowerBusy || _appLifetime.IsCancellationRequested) return;
+        if (_openBenchOnline != true && _deskflowService?.HasSession != true) return;
 
-        if (_deskflowService == null) { _deskflowService = new DeskflowService(_sshService); }
+        _deskflowService ??= new DeskflowService(_sshService);
 
+        _deskflowBusy = true;
         UpdatePowerButtons();
 
         try
@@ -43,7 +45,6 @@ public partial class MainWindow
             DeskflowButton.Content = active ? "Stop Deskflow" : "Start Deskflow";
             DeskflowButton.Background = (Brush)FindResource(active ? "PowerDownBrush" : "ButtonBrush");
             DeskflowButton.Foreground = (Brush)FindResource(active ? "PowerDownTextBrush" : "TextBrush");
-            DeskflowButton.IsEnabled = true;
 
             UpdatePowerButtons();
         }

@@ -13,6 +13,7 @@ public partial class MainWindow : Window
 {
     private TvRemoteView? _tvRemoteView;
     private bool? _openBenchOnline;
+    private int _openBenchGeneration;
 
     private readonly SshService _sshService = new();
     private readonly WakeOnLanService _wakeService = new();
@@ -58,7 +59,9 @@ public partial class MainWindow : Window
     private async Task RefreshStatusAsync(bool manual = false)
     {
         if (_linuxStatusChecking || _linuxPowerBusy || _appLifetime.IsCancellationRequested) return;
+
         _linuxStatusChecking = true;
+        int generation = _openBenchGeneration;
 
         if (manual)
         {
@@ -70,7 +73,7 @@ public partial class MainWindow : Window
         try
         {
             string uptime = await _sshService.ExecuteAsync("uptime -p", commandTimeout: TimeSpan.FromSeconds(10), cancellationToken: _appLifetime.Token);
-            if (_linuxPowerBusy || _appLifetime.IsCancellationRequested) return;
+            if (_linuxPowerBusy || _appLifetime.IsCancellationRequested || generation != _openBenchGeneration) return;
 
             StatusText.Text = "Online";
             StatusText.Foreground = Brushes.LightGreen;
@@ -80,7 +83,7 @@ public partial class MainWindow : Window
         catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            if (_linuxPowerBusy || _appLifetime.IsCancellationRequested) return;
+            if (_linuxPowerBusy || _appLifetime.IsCancellationRequested || generation != _openBenchGeneration) return;
             StatusText.Text = "Unavailable";
             StatusText.Foreground = Brushes.OrangeRed;
             UptimeText.Text = "Uptime: Unknown";
@@ -92,7 +95,22 @@ public partial class MainWindow : Window
 
     private void SetOpenBenchAvailability(bool? online)
     {
+        bool changed = _openBenchOnline != online;
+
         _openBenchOnline = online;
+
+        if (changed)
+        {
+            if (online != true)
+            {
+                _openBenchGeneration++;
+                ClearOpenBenchReadings();
+            }
+            else { MediaStatusText.Text = "Refresh to read the active player"; }
+
+            UpdateHardwareTimer();
+        }
+
         UpdatePowerButtons();
     }
 
@@ -100,20 +118,24 @@ public partial class MainWindow : Window
     {
         bool online = _openBenchOnline == true;
         bool unavailable = _openBenchOnline == false;
+        bool deskflowSession = _deskflowService?.HasSession == true;
 
-        bool deskflowActive = _deskflowBusy || _deskflowService?.HasSession == true;
-
-        bool canChangePower = !_linuxPowerBusy && !_desktopSessionActive && !deskflowActive;
+        bool canChangePower = !_linuxPowerBusy && !_desktopSessionActive && !_deskflowBusy && !deskflowSession;
+        bool canAccess = online && !_linuxPowerBusy;
 
         WakeButton.IsEnabled = unavailable && !_linuxPowerBusy;
 
         RestartButton.IsEnabled = online && canChangePower;
         ShutdownButton.IsEnabled = online && canChangePower;
 
-        MirrorButton.IsEnabled = online && !_linuxPowerBusy && !_desktopSessionActive;
-        ExtendButton.IsEnabled = online && !_linuxPowerBusy && !_desktopSessionActive;
+        MirrorButton.IsEnabled = canAccess && !_desktopSessionActive;
+        ExtendButton.IsEnabled = canAccess && !_desktopSessionActive;
+        SshTerminalButton.IsEnabled = canAccess;
 
-        SshTerminalButton.IsEnabled = online && !_linuxPowerBusy;
+        DeskflowButton.IsEnabled = !_linuxPowerBusy && !_deskflowBusy && (online || deskflowSession);
+
+        HardwareRefreshButton.IsEnabled = canAccess && !_hardwareBusy;
+        MediaControls.IsEnabled = canAccess && !_mediaBusy;
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e) { SystemCommands.MinimizeWindow(this); }
@@ -176,10 +198,7 @@ public partial class MainWindow : Window
         UpdateHardwareTimer();
     }
 
-    private void RefreshRate_Click(object sender, RoutedEventArgs e)
-    {
-        RefreshRatePopup.IsOpen = !RefreshRatePopup.IsOpen;
-    }
+    private void RefreshRate_Click(object sender, RoutedEventArgs e) { RefreshRatePopup.IsOpen = !RefreshRatePopup.IsOpen; }
 
     private async void RefreshOption_Click(object sender, RoutedEventArgs e)
     {
@@ -317,7 +336,11 @@ public partial class MainWindow : Window
         _linuxPowerBusy = true;
         ControlsPanel.IsEnabled = false;
 
-        UpdatePowerButtons();
+        StatusText.Text = "Status unknown";
+        StatusText.Foreground = Brushes.Gray;
+        UptimeText.Text = "Uptime: Unknown";
+
+        SetOpenBenchAvailability(null);
         try
         {
             OutputText.Text = "Sending power command...";
@@ -357,9 +380,14 @@ public partial class MainWindow : Window
         catch (Exception ex) { OutputText.Text = ex.Message; }
         finally
         {
-            _linuxPowerBusy = false;
-            ControlsPanel.IsEnabled = true;
-            UpdatePowerButtons();
+            _linuxPowerBusy = true;
+            ControlsPanel.IsEnabled = false;
+
+            StatusText.Text = "Status unknown";
+            StatusText.Foreground = Brushes.Gray;
+            UptimeText.Text = "Uptime: Unknown";
+
+            SetOpenBenchAvailability(null);
         }
         await RefreshAfterPowerAsync(false, 12);
     }

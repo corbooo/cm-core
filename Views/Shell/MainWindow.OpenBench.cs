@@ -26,7 +26,7 @@ public partial class MainWindow
         StateChanged += (_, _) => { if (IsLoaded) UpdateHardwareTimer(); };
     }
 
-    private bool CanMonitorHardware => OpenBenchHost.Visibility == Visibility.Visible && WindowState != WindowState.Minimized && !_appLifetime.IsCancellationRequested;
+    private bool CanMonitorHardware => OpenBenchHost.Visibility == Visibility.Visible && WindowState != WindowState.Minimized && _openBenchOnline == true && !_linuxPowerBusy && !_appLifetime.IsCancellationRequested;
 
     private void UpdateHardwareTimer()
     {
@@ -60,6 +60,8 @@ public partial class MainWindow
     {
         if (_hardwareBusy || !CanMonitorHardware) return;
 
+        int generation = _openBenchGeneration;
+
         _hardwareBusy = true;
         HardwareRefreshButton.IsEnabled = false;
         bool includeGpu = IncludeGpuCheckBox.IsChecked == true;
@@ -69,7 +71,7 @@ public partial class MainWindow
         try
         {
             var data = await _openBenchService.GetHardwareAsync(includeGpu, _appLifetime.Token);
-            if (_appLifetime.IsCancellationRequested) return;
+            if (_appLifetime.IsCancellationRequested || generation != _openBenchGeneration) return;
 
             CpuText.Text = $"{data.CpuPercent:0}% · {Temperature(data.CpuTemp)}";
             CpuBar.Value = Math.Clamp(data.CpuPercent, 0, 100);
@@ -85,13 +87,14 @@ public partial class MainWindow
             _hardwareError = null;
         }
         catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
-        catch (Exception ex) { _hardwareError = ex.Message; }
+        catch (Exception ex) { if (generation == _openBenchGeneration && !_appLifetime.IsCancellationRequested) _hardwareError = ex.Message; }
         finally
         {
             _hardwareBusy = false;
+
             if (!_appLifetime.IsCancellationRequested)
             {
-                HardwareRefreshButton.IsEnabled = true;
+                UpdatePowerButtons();
                 UpdateHardwareStatus();
             }
         }
@@ -123,11 +126,32 @@ public partial class MainWindow
 
     private void UpdateHardwareStatus()
     {
-        string mode = _hardwareRefreshSeconds == 0 ? "Monitoring off" : CanMonitorHardware ? $"Every {_hardwareRefreshSeconds}s" : "Monitoring paused";
+        string mode = _hardwareRefreshSeconds == 0
+            ? "Monitoring off"
+            : _openBenchOnline != true || _linuxPowerBusy
+                ? "Monitoring paused · Waiting for OpenBench"
+                : CanMonitorHardware ? $"Every {_hardwareRefreshSeconds}s" : "Monitoring paused";
+
         string last = _hardwareUpdated is DateTime time ? $" · {time:HH:mm:ss} · {_hardwareDuration:0} ms" : " · No readings yet";
-        HardwareStatusText.Text = mode + (_hardwareBusy ? " · Reading..." : _hardwareError != null ? " · Update failed" + last : last);
+
+        HardwareStatusText.Text = mode + (_hardwareBusy && CanMonitorHardware ? " · Reading..." : _hardwareError != null ? " · Update failed" + last : last);
         HardwareStatusText.Foreground = _hardwareError != null && !_hardwareBusy ? Brushes.OrangeRed : (Brush)FindResource("MutedBrush");
         HardwareStatusText.ToolTip = _hardwareError ?? "Last successful update and total request duration. Off disables automatic polling.";
+    }
+
+    private void ClearOpenBenchReadings()
+    {
+        CpuText.Text = GpuText.Text = MemoryText.Text = StorageText.Text = "—";
+
+        CpuBar.Value = GpuBar.Value = MemoryBar.Value = StorageBar.Value = 0;
+
+        _hardwareUpdated = null;
+        _hardwareDuration = 0;
+        _hardwareError = null;
+
+        MediaTrackText.Text = "No track retrieved";
+        MediaStatusText.Text = "Waiting for OpenBench";
+        MediaPlayButton.Content = "Play / Pause";
     }
 
     private async void MediaRefresh_Click(object sender, RoutedEventArgs e) { await RefreshMediaAsync(); }
@@ -135,7 +159,9 @@ public partial class MainWindow
 
     private async Task RefreshMediaAsync(string? action = null)
     {
-        if (_mediaBusy || _appLifetime.IsCancellationRequested) return;
+        if (_mediaBusy || _linuxPowerBusy || _openBenchOnline != true || _appLifetime.IsCancellationRequested) return;
+
+        int generation = _openBenchGeneration;
 
         _mediaBusy = true;
         MediaControls.IsEnabled = false;
@@ -144,7 +170,9 @@ public partial class MainWindow
         try
         {
             var media = await _openBenchService.GetMediaAsync(action, _appLifetime.Token);
-            if (_appLifetime.IsCancellationRequested) return;
+
+            if (_appLifetime.IsCancellationRequested || generation != _openBenchGeneration) return;
+
             MediaTrackText.Text = media.Track;
             MediaStatusText.Text = media.Status;
             MediaPlayButton.Content = media.Status == "Playing" ? "Pause" : "Play";
@@ -152,13 +180,16 @@ public partial class MainWindow
         catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
         catch (Exception ex)
         {
+            if (generation != _openBenchGeneration || _appLifetime.IsCancellationRequested) return;
+
             MediaTrackText.Text = "Player unavailable";
             MediaStatusText.Text = ex.Message;
         }
         finally
         {
             _mediaBusy = false;
-            if (!_appLifetime.IsCancellationRequested) MediaControls.IsEnabled = true;
+
+            if (!_appLifetime.IsCancellationRequested) UpdatePowerButtons();
         }
     }
 }
