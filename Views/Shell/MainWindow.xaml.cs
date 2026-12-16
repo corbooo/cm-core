@@ -388,6 +388,13 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
     {
+        if (SettingsHost.Content is SettingsView { IsBusy: true })
+        {
+            e.Cancel = true;
+            CoreDialog.Notice(this, "Diagnostics Running", "Wait for diagnostics to finish before exiting CM Core.");
+            return;
+        }
+        
         if (_tvRemoteView?.IsBusy == true || !TvKeysPanel.IsEnabled || !TvWakeButton.IsEnabled || _linuxPowerBusy || _deskflowBusy)
         {
             e.Cancel = true;

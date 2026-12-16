@@ -363,10 +363,9 @@
             <Grid Grid.Row="3" Margin="12,0">
                 <TextBlock Text="CM Core · Local network" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/>
 
-                <Button x:Name="SettingsNav" Content="⚙  Settings" Style="{StaticResource NavButton}" HorizontalAlignment="Center" VerticalAlignment="Center" Width="160" Height="32" MinHeight="0" Margin="0" Padding="8,4" Click="Settings_Click"/>
+                <Button x:Name="SettingsNav" Style="{StaticResource NavButton}" HorizontalAlignment="Center" VerticalAlignment="Center" Width="160" Height="32" MinHeight="0" Margin="0" Padding="8,4" Click="Settings_Click">
                     <StackPanel Orientation="Horizontal">
                         <Path Data="{StaticResource SettingsIcon}" Style="{StaticResource ActionIcon}" Margin="0,0,8,0"/>
-
                         <TextBlock Text="Settings" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>

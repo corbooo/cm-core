@@ -143,6 +143,7 @@
         <Setter Property="Background" Value="{StaticResource PowerDownBrush}"/>
         <Setter Property="Foreground" Value="{StaticResource PowerDownTextBrush}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="ContentTemplate" Value="{StaticResource DisconnectButtonContent}"/>
     </Style>
 
     <!-- Power on -->
