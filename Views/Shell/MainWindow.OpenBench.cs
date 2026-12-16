@@ -97,6 +97,16 @@ public partial class MainWindow
         }
     }
 
+    private void SshTerminal_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            SshTerminalService.Open();
+            OutputText.Text = "SSH terminal launched.";
+        }
+        catch (Exception ex) { OutputText.Text = $"SSH terminal: {ex.Message}"; }
+    }
+
     private async Task RefreshAfterPowerAsync(bool tv, int delaySeconds)
     {
         try

@@ -8,7 +8,7 @@ namespace CMCore.Services;
 
 internal static class SshProcessFactory
 {
-    public static ProcessStartInfo Create()
+    public static ProcessStartInfo Create(bool interactive = false)
     {
         HomeNetwork.RequireConnection();
         
@@ -20,12 +20,12 @@ internal static class SshProcessFactory
         {
             FileName = executable,
             WorkingDirectory = Environment.SystemDirectory,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardError = true
+            UseShellExecute = interactive,
+            CreateNoWindow = !interactive,
+            RedirectStandardError = !interactive
         };
 
-        startInfo.ArgumentList.Add("-T");
+        startInfo.ArgumentList.Add(interactive ? "-t" : "-T");
 
         AddOption(startInfo, "BatchMode=yes");
         AddOption(startInfo, "ConnectTimeout=5");

@@ -112,6 +112,8 @@ public partial class MainWindow : Window
 
         MirrorButton.IsEnabled = online && !_linuxPowerBusy && !_desktopSessionActive;
         ExtendButton.IsEnabled = online && !_linuxPowerBusy && !_desktopSessionActive;
+
+        SshTerminalButton.IsEnabled = online && !_linuxPowerBusy;
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e) { SystemCommands.MinimizeWindow(this); }
