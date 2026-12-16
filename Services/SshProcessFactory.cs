@@ -10,6 +10,8 @@ internal static class SshProcessFactory
 {
     public static ProcessStartInfo Create()
     {
+        HomeNetwork.RequireConnection();
+        
         string executable = Path.Combine(Environment.SystemDirectory, "OpenSSH", "ssh.exe");
 
         if (!File.Exists(executable)) throw new FileNotFoundException("Windows OpenSSH client was not found.");

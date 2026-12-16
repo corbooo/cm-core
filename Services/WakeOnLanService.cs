@@ -7,6 +7,8 @@ public class WakeOnLanService
 {
     public async Task WakeAsync(string macAddress, string broadcastAddress)
     {
+        HomeNetwork.RequireConnection();
+        
         byte[] mac = Convert.FromHexString(macAddress.Replace(":", "").Replace("-", ""));
 
         if (mac.Length != 6) throw new ArgumentException("Invalid MAC address.");

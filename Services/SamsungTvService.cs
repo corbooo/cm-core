@@ -35,8 +35,6 @@ public class SamsungTvService
     {
         for (int i = 0; i < 5; i++)
         {
-            DeviceDiscoveryService.RequireHomeNetwork();
-
             await _wakeService.WakeAsync(AppSettings.Current.TvMacAddress, AppSettings.Current.BroadcastAddress);
 
             if (i < 4) await Task.Delay(1000);
@@ -77,7 +75,7 @@ public class SamsungTvService
 
         try
         {
-            DeviceDiscoveryService.RequireHomeNetwork();
+            HomeNetwork.RequireConnection();
 
             await socket.ConnectAsync(uri, timeout.Token);
 
@@ -133,7 +131,7 @@ public class SamsungTvService
 
             byte[] payload = JsonSerializer.SerializeToUtf8Bytes(command);
 
-            DeviceDiscoveryService.RequireHomeNetwork();
+            HomeNetwork.RequireConnection();
 
             await socket.SendAsync(new ArraySegment<byte>(payload), WebSocketMessageType.Text, true, timeout.Token);
             await Task.Delay(500);
@@ -165,14 +163,14 @@ public class SamsungTvService
 
     private async Task<string> ResolveTvHostAsync()
     {
-        DeviceDiscoveryService.RequireHomeNetwork();
+        HomeNetwork.RequireConnection();
         return await _discovery.FindTvAsync() ?? throw new InvalidOperationException("TV unavailable or certificate not verified.");
     }
 
     private async Task<XDocument> SendVolumeRequestAsync(string host, string action, string arguments = "")
     {
-        DeviceDiscoveryService.RequireHomeNetwork();
-        if (!DeviceDiscoveryService.IsHomeAddress(host)) throw new InvalidOperationException("Invalid TV address.");
+        HomeNetwork.RequireConnection();
+        if (!HomeNetwork.ContainsAddress(host)) throw new InvalidOperationException("Invalid TV address.");
 
         const string service = "urn:schemas-upnp-org:service:RenderingControl:1";
 

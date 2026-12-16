@@ -45,7 +45,7 @@ public class DiagnosticsService
             "Home network",
             () =>
             {
-                DeviceDiscoveryService.RequireHomeNetwork();
+                HomeNetwork.RequireConnection();
 
                 return Task.FromResult("Configured network detected.");
             });
@@ -90,7 +90,7 @@ public class DiagnosticsService
             "OpenBench SSH",
             async () =>
             {
-                DeviceDiscoveryService.RequireHomeNetwork();
+                HomeNetwork.RequireConnection();
 
                 await _sshService.ExecuteAsync("true", commandTimeout: TimeSpan.FromSeconds(10));
 
@@ -104,7 +104,7 @@ public class DiagnosticsService
                 "Deskflow - Ubuntu",
                 async () =>
                 {
-                    DeviceDiscoveryService.RequireHomeNetwork();
+                    HomeNetwork.RequireConnection();
 
                     return await _deskflowService.GetClientDiagnosticStatusAsync();
                 },
@@ -123,7 +123,7 @@ public class DiagnosticsService
             "Samsung TV",
             async () =>
             {
-                DeviceDiscoveryService.RequireHomeNetwork();
+                HomeNetwork.RequireConnection();
 
                 if (!await _tvService.IsReachableAsync()) { throw new InvalidOperationException("TV unavailable or certificate not verified."); }
 
