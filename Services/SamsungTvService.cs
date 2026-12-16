@@ -51,12 +51,9 @@ public class SamsungTvService
     public async Task SendKeyAsync(string key)
     {
         string host = await ResolveTvHostAsync();
-        string tokenPath = GetTokenPath();
 
-        if (!File.Exists(tokenPath)) throw new Exception("TV authentication token not found.");
-        string token = (await File.ReadAllTextAsync(tokenPath)).Trim();
-
-        if (string.IsNullOrWhiteSpace(token)) throw new Exception("TV authentication token is empty.");
+        string? token = await TvTokenStore.LoadAsync();
+        if (string.IsNullOrWhiteSpace(token)) { throw new InvalidOperationException("TV authentication token not found."); }
 
         string name = Convert.ToBase64String(Encoding.UTF8.GetBytes("SamsungTvRemoteCli"));
         var uri = new UriBuilder("wss", host, 8002, "/api/v2/channels/samsung.remote.control") { Query = $"name={Uri.EscapeDataString(name)}" + $"&token={Uri.EscapeDataString(token)}" }.Uri;
@@ -90,7 +87,7 @@ public class SamsungTvService
 
                         if (!string.IsNullOrWhiteSpace(updatedToken) && updatedToken != token)
                         {
-                            await File.WriteAllTextAsync(tokenPath, updatedToken, timeout.Token);
+                            await TvTokenStore.SaveAsync(updatedToken);
                         }
                     }
                     break;
@@ -116,15 +113,6 @@ public class SamsungTvService
         }
         catch (OperationCanceledException) { throw new Exception("TV connection timed out."); }
         catch (WebSocketException) { throw new Exception("TV connection failed. Check connectivity and certificate."); }
-    }
-
-    private string GetTokenPath()
-    {
-        string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CMCore", "tv-token.txt");
-
-        if (File.Exists(path)) return path;
-
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "tv-token.txt");
     }
 
     private async Task<string> ReceiveMessageAsync(ClientWebSocket socket, CancellationToken cancellationToken)

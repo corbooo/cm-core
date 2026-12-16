@@ -13,13 +13,16 @@
   </PropertyGroup>
 
   <ItemGroup>
-      <None Update="RemoteDesktop\OpenBench.rdp" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
-      <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+      <None Update="RemoteDesktop\OpenBench.rdp" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
-      <Resource Include="Assets\CMLogo.png"/>
-      <Resource Include="Assets\CMCore.ico"/>
+      <Resource Include="Assets\CMLogo.png" />
+      <Resource Include="Assets\CMCore.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
   </ItemGroup>
   
 </Project>
