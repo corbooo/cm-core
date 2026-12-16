@@ -11,22 +11,47 @@
     <SolidColorBrush x:Key="MutedBrush" Color="#98A3AD"/>
     <SolidColorBrush x:Key="FeedbackBrush" Color="#151A1E"/>
 
+    <!-- Device colors -->
+    <SolidColorBrush x:Key="WindowsTintBrush" Color="#73C8FF"/>
+    <SolidColorBrush x:Key="OpenBenchTintBrush" Color="#FFC08A"/>
+    <SolidColorBrush x:Key="TvTintBrush" Color="#BDB4FF"/>
+
+    <!-- Device backgrounds -->
+    <SolidColorBrush x:Key="WindowsSurfaceBrush" Color="#203341"/>
+    <SolidColorBrush x:Key="OpenBenchSurfaceBrush" Color="#392E26"/>
+    <SolidColorBrush x:Key="TvSurfaceBrush" Color="#302D42"/>
+
+    <!-- Power actions -->
+    <SolidColorBrush x:Key="WakeBrush" Color="#173B3C"/>
+    <SolidColorBrush x:Key="PowerDownBrush" Color="#342A2C"/>
+    <SolidColorBrush x:Key="PowerDownTextBrush" Color="#FFB8A9"/>
+
+    <!-- Navigation -->
+    <SolidColorBrush x:Key="SelectedNavBrush" Color="#203B3E"/>
+
+    <!-- Dashboard header -->
+    <LinearGradientBrush x:Key="WorkspaceBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#183D40" Offset="0"/>
+        <GradientStop Color="#182326" Offset="0.75"/>
+        <GradientStop Color="#1A1F23" Offset="1"/>
+    </LinearGradientBrush>
+
     <!-- Standard button -->
     <Style x:Key="CoreButton" TargetType="Button">
         <Setter Property="Background" Value="{StaticResource ButtonBrush}"/>
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="FontSize" Value="13"/>
-        <Setter Property="MinHeight" Value="36"/>
-        <Setter Property="Padding" Value="10,8"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="MinHeight" Value="44"/>
+        <Setter Property="Padding" Value="14,10"/>
         <Setter Property="Margin" Value="3"/>
         <Setter Property="Cursor" Value="Hand"/>
 
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                    <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True"/>
                     </Border>
 
@@ -65,18 +90,18 @@
 
     <!-- Compact button -->
     <Style x:Key="CompactButton" TargetType="Button" BasedOn="{StaticResource CoreButton}">
-        <Setter Property="MinHeight" Value="30"/>
+        <Setter Property="MinHeight" Value="40"/>
         <Setter Property="Padding" Value="6,4"/>
         <Setter Property="Margin" Value="2"/>
-        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontSize" Value="13"/>
     </Style>
 
     <!-- Compact primary action -->
     <Style x:Key="CompactAccent" TargetType="Button" BasedOn="{StaticResource AccentButton}">
-        <Setter Property="MinHeight" Value="30"/>
+        <Setter Property="MinHeight" Value="40"/>
         <Setter Property="Padding" Value="6,4"/>
         <Setter Property="Margin" Value="2"/>
-        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontSize" Value="13"/>
     </Style>
 
     <!-- Lightweight navigation action -->
@@ -107,8 +132,8 @@
         <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="14"/>
-        <Setter Property="Padding" Value="18"/>
+        <Setter Property="CornerRadius" Value="20"/>
+        <Setter Property="Padding" Value="20"/>
     </Style>
 
     <!-- Status pill: neutral background, live foreground from code-behind -->

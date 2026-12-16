@@ -121,14 +121,14 @@ public partial class MainWindow : Window
     private async void ShowDashboard_Click(object sender, RoutedEventArgs e)
     {
         if (_tvRemoteView?.IsBusy == true || DashboardView.Visibility == Visibility.Visible) return;
-        ShowScreen(DashboardView, DashboardNav, true);
+        ShowScreen(DashboardView, DashboardNav);
         await Task.WhenAll(RefreshStatusAsync(), RefreshTvStatusAsync());
     }
 
     private async void ShowOpenBench_Click(object sender, RoutedEventArgs e)
     {
         if (_tvRemoteView?.IsBusy == true || OpenBenchHost.Visibility == Visibility.Visible) return;
-        ShowScreen(OpenBenchHost, OpenBenchNav, false);
+        ShowScreen(OpenBenchHost, OpenBenchNav);
         await RefreshStatusAsync();
     }
 
@@ -137,11 +137,11 @@ public partial class MainWindow : Window
         if (TvRemoteHost.Visibility == Visibility.Visible || !TvKeysPanel.IsEnabled || !TvWakeButton.IsEnabled) return;
         _tvRemoteView ??= new TvRemoteView(_tvService);
         TvRemoteHost.Content = _tvRemoteView;
-        ShowScreen(TvRemoteHost, TvNav, false);
+        ShowScreen(TvRemoteHost, TvNav);
         await _tvRemoteView.RefreshAsync();
     }
 
-    private void ShowScreen(FrameworkElement screen, Button navigation, bool compact)
+    private void ShowScreen(FrameworkElement screen, Button navigation)
     {
         DashboardView.Visibility = screen == DashboardView ? Visibility.Visible : Visibility.Collapsed;
         OpenBenchHost.Visibility = screen == OpenBenchHost ? Visibility.Visible : Visibility.Collapsed;
@@ -154,13 +154,6 @@ public partial class MainWindow : Window
             button.Foreground = (Brush)FindResource(selected ? "AccentBrush" : "MutedBrush");
         }
 
-        MinWidth = compact ? 580 : 760;
-        MinHeight = compact ? 400 : 500;
-        if (WindowState == WindowState.Normal)
-        {
-            Width = compact ? 580 : 880;
-            Height = compact ? 400 : 560;
-        }
         UpdateStatusTimers();
         UpdateHardwareTimer();
     }
