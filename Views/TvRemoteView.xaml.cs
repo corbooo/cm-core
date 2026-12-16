@@ -54,14 +54,6 @@ public partial class TvRemoteView : UserControl
         return "Volume synchronized.";
     }
 
-    private void Preset_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button button && int.TryParse(button.Tag?.ToString(), out int volume))
-        {
-            VolumeSlider.Value = volume;
-        }
-    }
-
     private async void ApplyVolume_Click( object sender, RoutedEventArgs e)
     {
         int desired = (int)VolumeSlider.Value;
@@ -76,16 +68,10 @@ public partial class TvRemoteView : UserControl
 
     private async Task<string> ChangeVolumeAsync(int value, bool relative)
     {
-        int? volume = await _tvService.ChangeVolumeAsync(value, relative, ConfirmVolume);
+        var (volume, cancelled) = await _tvService.ChangeVolumeAsync(value, relative, ConfirmVolume);
 
-        if (volume is null)
-        {
-            UpdateVolume(await _tvService.GetVolumeAsync());
-            return "Volume change cancelled.";
-        }
-
-        UpdateVolume(volume.Value);
-        return $"Volume set to {volume.Value}.";
+        UpdateVolume(volume);
+        return cancelled ? "Volume change cancelled." : $"Volume set to {volume}.";
     }
 
     private void UpdateVolume(int volume)
@@ -94,14 +80,7 @@ public partial class TvRemoteView : UserControl
         VolumeSlider.Value = volume;
     }
 
-    private bool ConfirmVolume(int current, int desired)
-    {
-        return CoreDialog.Confirm(
-            Window.GetWindow(this)!,
-            "High Volume Warning",
-            $"Increase TV volume from {current} to {desired}?\n\n" +
-            "This may be excessively loud.");
-    }
+    private bool ConfirmVolume(int current, int desired) { return CoreDialog.Confirm(Window.GetWindow(this)!, "High Volume Warning", $"Increase TV volume from {current} to {desired}?\n\n" + "This may be excessively loud."); }
     
     private async Task RunAsync(Func<Task<string>> action)
     {

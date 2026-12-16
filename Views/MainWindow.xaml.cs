@@ -252,10 +252,11 @@ public partial class MainWindow : Window
             TvStatusText.Foreground = Brushes.Gray;
             if (key == "KEY_VOLUP" || key == "KEY_VOLDOWN")
             {
-                int? volume = await _tvService.ChangeVolumeAsync(key == "KEY_VOLUP" ? 1 : -1, true, ConfirmVolume);
-                if (volume is null) { TvStatusText.Text = "Volume change cancelled."; return; }
+                var (volume, _) = await _tvService.ChangeVolumeAsync(key == "KEY_VOLUP" ? 1 : -1, true, ConfirmVolume);
+
                 TvStatusText.Text = $"Volume: {volume}";
                 TvStatusText.Foreground = Brushes.LightGreen;
+
                 return;
             }
             await _tvService.SendKeyAsync(key);

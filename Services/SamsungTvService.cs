@@ -2,9 +2,9 @@ using System.IO;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Net.WebSockets;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Xml;
 using System.Xml.Linq;
 
 using CMCore.Models;
@@ -28,13 +28,17 @@ public class SamsungTvService
         })
     {
         Timeout = TimeSpan.FromSeconds(5),
+        MaxResponseContentBufferSize = 64 * 1024
     };
 
     public async Task WakeAsync()
     {
         for (int i = 0; i < 5; i++)
         {
+            DeviceDiscoveryService.RequireHomeNetwork();
+
             await _wakeService.WakeAsync(AppSettings.Current.TvMacAddress, AppSettings.Current.BroadcastAddress);
+
             if (i < 4) await Task.Delay(1000);
         }
     }
@@ -46,7 +50,7 @@ public class SamsungTvService
 
     public async Task SendKeyAsync(string key)
     {
-        string host = await _discovery.FindTvAsync() ?? throw new Exception("Unable to locate Samsung TV.");
+        string host = await ResolveTvHostAsync();
         string tokenPath = GetTokenPath();
 
         if (!File.Exists(tokenPath)) throw new Exception("TV authentication token not found.");
@@ -55,22 +59,11 @@ public class SamsungTvService
         if (string.IsNullOrWhiteSpace(token)) throw new Exception("TV authentication token is empty.");
 
         string name = Convert.ToBase64String(Encoding.UTF8.GetBytes("SamsungTvRemoteCli"));
-        string fingerprint = AppSettings.Current.TvCertificateSha256;
-
-        if (fingerprint.Length != 64) throw new Exception("TV certificate fingerprint is missing or invalid.");
-
-        var uri = new UriBuilder("wss", host, 8002, "/api/v2/channels/samsung.remote.control")
-        {
-            Query = $"name={Uri.EscapeDataString(name)}" + $"&token={Uri.EscapeDataString(token)}"
-        }.Uri;
+        var uri = new UriBuilder("wss", host, 8002, "/api/v2/channels/samsung.remote.control") { Query = $"name={Uri.EscapeDataString(name)}" + $"&token={Uri.EscapeDataString(token)}" }.Uri;
 
         using var socket = new ClientWebSocket();
 
-        socket.Options.RemoteCertificateValidationCallback = (_, certificate, _, _) => {
-            if (certificate == null) return false;
-            string hash = Convert.ToHexString(SHA256.HashData(certificate.GetRawCertData()));
-            return string.Equals(hash, fingerprint, StringComparison.OrdinalIgnoreCase);
-        };
+        socket.Options.RemoteCertificateValidationCallback = (_, certificate, _, _) => DeviceDiscoveryService.MatchesCertificate(certificate);
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
 
@@ -155,9 +148,17 @@ public class SamsungTvService
         return Encoding.UTF8.GetString(message.ToArray());
     }
 
-    private async Task<XDocument> SendVolumeRequestAsync(string action, string arguments = "")
+    private async Task<string> ResolveTvHostAsync()
     {
-        string host = await _discovery.FindTvAsync() ?? throw new Exception("Unable to locate Samsung TV.");
+        DeviceDiscoveryService.RequireHomeNetwork();
+        return await _discovery.FindTvAsync() ?? throw new InvalidOperationException("TV unavailable or certificate not verified.");
+    }
+
+    private async Task<XDocument> SendVolumeRequestAsync(string host, string action, string arguments = "")
+    {
+        DeviceDiscoveryService.RequireHomeNetwork();
+        if (!DeviceDiscoveryService.IsHomeAddress(host)) throw new InvalidOperationException("Invalid TV address.");
+
         const string service = "urn:schemas-upnp-org:service:RenderingControl:1";
 
         string body = $"""
@@ -185,46 +186,72 @@ public class SamsungTvService
 
         string xml = await response.Content.ReadAsStringAsync();
 
-        return XDocument.Parse(xml);
+        using var reader = XmlReader.Create(
+            new StringReader(xml),
+            new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                MaxCharactersInDocument = 65536
+            });
+
+        return XDocument.Load(reader);
     }
 
     public async Task<int> GetVolumeAsync()
     {
-        var response = await SendVolumeRequestAsync("GetVolume");
+        string host = await ResolveTvHostAsync();
+        return await GetVolumeAsync(host);
+    }
+
+    private async Task<int> GetVolumeAsync(string host)
+    {
+        var response = await SendVolumeRequestAsync(host, "GetVolume");
         string? value = response.Descendants().FirstOrDefault(e => e.Name.LocalName == "CurrentVolume")?.Value;
 
-        if (!int.TryParse(value, out int volume) || volume < 0 || volume > 100) throw new Exception("Invalid TV volume response.");
+        if (!int.TryParse(value, out int volume) ||volume < 0 || volume > 100) { throw new InvalidOperationException("Invalid TV volume response."); }
 
         return volume;
     }
 
-    private async Task SetVolumeAsync(int volume)
+    private async Task SetVolumeAsync(string host, int volume)
     {
         if (volume < 0 || volume > 100) throw new ArgumentOutOfRangeException(nameof(volume));
-        await SendVolumeRequestAsync("SetVolume", $"<DesiredVolume>{volume}</DesiredVolume>");
+
+        await SendVolumeRequestAsync(host, "SetVolume",  $"<DesiredVolume>{volume}</DesiredVolume>");
     }
 
-    public async Task<int?> ChangeVolumeAsync(int value, bool relative, Func<int, int, bool> confirm)
+    public async Task<(int Volume, bool Cancelled)> ChangeVolumeAsync(int value, bool relative, Func<int, int, bool> confirm)
     {
+        if (relative && value != -1 && value != 1) throw new ArgumentOutOfRangeException(nameof(value));
+        if (!relative && (value < 0 || value > 100)) throw new ArgumentOutOfRangeException(nameof(value));
+
         await _volumeGate.WaitAsync();
 
         try
         {
-            int current = await GetVolumeAsync();
-            int desired = Math.Clamp(relative ? current + value : value, 0, 100);
+            string host = await ResolveTvHostAsync();
+            int current = await GetVolumeAsync(host);
+            int desired = relative ? Math.Clamp(current + value, 0, 100) : value;
 
-            if (desired > SafeVolumeLimit && desired > current)
+            if (desired == current) return (current, false);
+
+            if (!relative && desired > SafeVolumeLimit && desired > current)
             {
-                if (!confirm(current, desired)) return null;
+                bool approved = confirm(current, desired);
+
+                if (!await DeviceDiscoveryService.VerifyTvAsync(host)) { throw new InvalidOperationException("TV connection lost. Refresh and try again."); }
+
+                current = await GetVolumeAsync(host);
+
+                if (!approved)  return (current, true);
+                if (desired == current) return (current, false);
             }
 
-            if (desired != current) await SetVolumeAsync(desired);
+            await SetVolumeAsync(host, desired);
 
-            return await GetVolumeAsync();
+            return (await GetVolumeAsync(host), false);
         }
-        finally
-        {
-            _volumeGate.Release();
-        }
+        finally { _volumeGate.Release(); }
     }
 }

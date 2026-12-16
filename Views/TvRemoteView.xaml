@@ -39,34 +39,33 @@
             <Border Style="{StaticResource DeviceCard}" Padding="10">
                 <StackPanel>
                     <TextBlock Text="POWER" Style="{StaticResource SectionLabel}"/>
+
                     <UniformGrid Columns="2">
                         <Button Content="Power On" Click="Wake_Click"/>
-                        <Button Content="Power Off" Tag="KEY_POWER" Click="Key_Click" ToolTip="Power toggle — use when TV is on"/>
+                        <Button Content="Power Toggle" Tag="KEY_POWER" Click="Key_Click" ToolTip="Power toggle — use when TV is on"/>
                     </UniformGrid>
+
                     <Border Height="1" Background="{StaticResource BorderBrush}" Margin="2,7"/>
 
                     <TextBlock Text="VOLUME" Style="{StaticResource SectionLabel}"/>
+
                     <Grid Margin="2,0">
                         <TextBlock x:Name="CurrentVolumeText" Text="Current: Unknown" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding Value, ElementName=VolumeSlider, StringFormat={}{0:0}}" Foreground="{StaticResource AccentBrush}" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Right" ToolTip="Selected volume"/>
                     </Grid>
+
                     <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Value="3" TickFrequency="1" IsSnapToTickEnabled="True" Margin="4,5"/>
+
                     <UniformGrid Columns="3">
                         <Button Content="−" Tag="-1" Click="RelativeVolume_Click"/>
                         <Button Content="Mute" Tag="KEY_MUTE" Click="Key_Click"/>
                         <Button Content="+" Tag="1" Click="RelativeVolume_Click"/>
                     </UniformGrid>
-                    <UniformGrid Columns="6" Margin="0,5,0,0">
-                        <Button Content="0" Tag="0" Click="Preset_Click"/>
-                        <Button Content="1" Tag="1" Click="Preset_Click"/>
-                        <Button Content="2" Tag="2" Click="Preset_Click"/>
-                        <Button Content="3" Tag="3" Click="Preset_Click"/>
-                        <Button Content="4" Tag="4" Click="Preset_Click"/>
-                        <Button Content="5" Tag="5" Click="Preset_Click"/>
-                    </UniformGrid>
+
                     <Button Content="Apply Volume" Style="{StaticResource CompactAccent}" Click="ApplyVolume_Click"/>
                     <Button Content="Refresh Volume" Click="RefreshVolume_Click"/>
-                    <TextBlock Text="Increases above 5 require confirmation." Foreground="{StaticResource MutedBrush}" FontSize="10" TextWrapping="Wrap" Margin="2,4,2,0"/>
+
+                    <TextBlock Text="Slider increases above 5 require confirmation." Foreground="{StaticResource MutedBrush}" FontSize="10" TextWrapping="Wrap" Margin="2,4,2,0"/>
                 </StackPanel>
             </Border>
 
@@ -74,6 +73,7 @@
             <Border Grid.Column="2" Style="{StaticResource DeviceCard}" Padding="10">
                 <StackPanel>
                     <TextBlock Text="NAVIGATION" Style="{StaticResource SectionLabel}"/>
+
                     <UniformGrid Columns="3" Rows="3">
                         <Border/>
                         <Button Content="▲" Tag="KEY_UP" Click="Key_Click" Height="40"/>
@@ -85,13 +85,17 @@
                         <Button Content="▼" Tag="KEY_DOWN" Click="Key_Click"/>
                         <Border/>
                     </UniformGrid>
+
                     <UniformGrid Columns="3">
                         <Button Content="Back" Tag="KEY_RETURN" Click="Key_Click"/>
                         <Button Content="Home" Tag="KEY_HOME" Click="Key_Click"/>
                         <Button Content="Exit" Tag="KEY_EXIT" Click="Key_Click"/>
                     </UniformGrid>
+
                     <Border Height="1" Background="{StaticResource BorderBrush}" Margin="2,8"/>
+
                     <TextBlock Text="INPUTS" Style="{StaticResource SectionLabel}"/>
+
                     <UniformGrid Columns="2">
                         <Button Content="Source" Tag="KEY_SOURCE" Click="Key_Click"/>
                         <Button Content="Live TV" Tag="KEY_TV" Click="Key_Click"/>
@@ -103,6 +107,7 @@
             <Border Grid.Column="4" Style="{StaticResource DeviceCard}" Padding="10">
                 <StackPanel>
                     <TextBlock Text="CHANNELS" Style="{StaticResource SectionLabel}"/>
+
                     <UniformGrid Columns="3">
                         <Button Content="1" Tag="KEY_1" Click="Key_Click"/>
                         <Button Content="2" Tag="KEY_2" Click="Key_Click"/>
@@ -117,7 +122,9 @@
                         <Button Content="0" Tag="KEY_0" Click="Key_Click"/>
                         <Button Content="CH +" Tag="KEY_CHUP" Click="Key_Click"/>
                     </UniformGrid>
+
                     <Border Height="1" Background="{StaticResource BorderBrush}" Margin="2,8"/>
+
                     <UniformGrid Columns="2">
                         <Button Content="Guide" Tag="KEY_GUIDE" Click="Key_Click"/>
                         <Button Content="Menu" Tag="KEY_MENU" Click="Key_Click"/>

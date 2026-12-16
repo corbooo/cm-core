@@ -11,18 +11,21 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="../Styles/Theme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+
             <Style TargetType="Button" BasedOn="{StaticResource CoreButton}">
                 <Setter Property="MinHeight" Value="30"/>
                 <Setter Property="Padding" Value="6,4"/>
                 <Setter Property="Margin" Value="2"/>
                 <Setter Property="FontSize" Value="12"/>
             </Style>
+
             <Style x:Key="CompactAccent" TargetType="Button" BasedOn="{StaticResource AccentButton}">
                 <Setter Property="MinHeight" Value="30"/>
                 <Setter Property="Padding" Value="6,4"/>
                 <Setter Property="Margin" Value="2"/>
                 <Setter Property="FontSize" Value="12"/>
             </Style>
+
             <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource CoreButton}">
                 <Setter Property="MinHeight" Value="30"/>
                 <Setter Property="Padding" Value="8,4"/>
@@ -53,6 +56,7 @@
                     <Image Source="/Assets/CMLogo.png" Width="30" Height="24" Stretch="Uniform"/>
                     <TextBlock Text="Core" Foreground="{StaticResource AccentBrush}" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 </StackPanel>
+
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
                     <Button Content="−" Style="{StaticResource TitleButton}" Click="Minimize_Click" ToolTip="Minimize"/>
                     <Button Content="□" Style="{StaticResource TitleButton}" Click="Maximize_Click" ToolTip="Maximize or restore"/>
@@ -96,6 +100,7 @@
                                     <TextBlock x:Name="StatusText" Text="Checking..." Foreground="Gray" FontSize="11" FontWeight="Medium"/>
                                 </StackPanel>
                             </Border>
+
                             <TextBlock x:Name="UptimeText" Text="Uptime: Unknown" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,0,8"/>
 
                             <StackPanel x:Name="ControlsPanel">
@@ -103,6 +108,7 @@
                                     <Button x:Name="WakeButton" Content="Wake" Click="Wake_Click"/>
                                     <Button x:Name="ShutdownButton" Content="Shutdown" Click="Shutdown_Click" IsEnabled="False"/>
                                 </UniformGrid>
+
                                 <Button x:Name="MirrorButton" Content="Mirror Desktop" Style="{StaticResource CompactAccent}" Click="Mirror_Click" IsEnabled="False"/>
                             </StackPanel>
 
@@ -137,19 +143,22 @@
                                     <TextBlock x:Name="TvAvailabilityText" Text="Checking..." Foreground="Gray" FontSize="11" FontWeight="Medium"/>
                                 </StackPanel>
                             </Border>
+
                             <TextBlock Text="Local network" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,0,8"/>
 
                             <StackPanel x:Name="TvKeysPanel">
                                 <UniformGrid Columns="2">
                                     <Button x:Name="TvWakeButton" Content="Power On" Click="TvWake_Click"/>
-                                    <Button Content="Power Off" Tag="KEY_POWER" Click="TvKey_Click" ToolTip="Power toggle — use when TV is on"/>
+                                    <Button Content="Power Toggle" Tag="KEY_POWER" Click="TvKey_Click" ToolTip="Power toggle — use when TV is on"/>
                                 </UniformGrid>
+
                                 <UniformGrid Columns="3">
                                     <Button Content="Vol −" Tag="KEY_VOLDOWN" Click="TvKey_Click"/>
                                     <Button Content="Mute" Tag="KEY_MUTE" Click="TvKey_Click"/>
                                     <Button Content="Vol +" Tag="KEY_VOLUP" Click="TvKey_Click"/>
                                 </UniformGrid>
                             </StackPanel>
+
                             <Button Content="Open remote  ›" Style="{StaticResource LinkButton}" Click="OpenTvRemote_Click"/>
                         </StackPanel>
 
@@ -192,6 +201,7 @@
                 <!-- Heading -->
                 <Grid Margin="4,2,4,8">
                     <TextBlock Text="OpenBench" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
+
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Border Style="{StaticResource StatusPill}" Margin="0,0,8,0">
                             <StackPanel Orientation="Horizontal">
@@ -222,9 +232,12 @@
                                     <Button x:Name="RestartButton" Content="Restart" Click="Restart_Click" IsEnabled="False"/>
                                     <Button Content="Shutdown" Click="Shutdown_Click" IsEnabled="{Binding IsEnabled, ElementName=ShutdownButton}"/>
                                 </UniformGrid>
+
                                 <Button Content="Mirror Desktop" Style="{StaticResource CompactAccent}" Click="Mirror_Click" IsEnabled="{Binding IsEnabled, ElementName=MirrorButton}"/>
+
                                 <Button x:Name="ExtendButton" Content="Extend Desktop" Click="Extend_Click" IsEnabled="False"/>
                             </StackPanel>
+
                             <Button x:Name="DeskflowButton" Content="Start Deskflow" Click="Deskflow_Click" ToolTip="Share the Windows keyboard and mouse with OpenBench"/>
                             <Button Content="Disconnect" Click="Disconnect_Click" IsEnabled="{Binding IsEnabled, ElementName=DisconnectButton}" Visibility="{Binding Visibility, ElementName=DisconnectButton}"/>
 
@@ -236,8 +249,10 @@
                                     <TextBlock Text="MEDIA" Style="{StaticResource SectionLabel}" VerticalAlignment="Center"/>
                                     <Button Content="↻" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="MediaRefresh_Click" ToolTip="Refresh current track" AutomationProperties.Name="Refresh current track"/>
                                 </Grid>
+
                                 <TextBlock x:Name="MediaTrackText" Text="No track retrieved" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="2,0,2,4"/>
                                 <TextBlock x:Name="MediaStatusText" Text="Refresh to read the active player" Foreground="{StaticResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="2,0,2,6"/>
+
                                 <UniformGrid Columns="3">
                                     <Button Content="Previous" Tag="previous" Click="MediaAction_Click"/>
                                     <Button x:Name="MediaPlayButton" Content="Play / Pause" Tag="play-pause" Click="MediaAction_Click"/>
@@ -259,27 +274,32 @@
                                 <TextBlock Text="CPU" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="CpuText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="12"/>
                             </Grid>
+
                             <ProgressBar x:Name="CpuBar" Style="{StaticResource HardwareBar}" Margin="2,0,2,0"/>
 
                             <Grid Margin="2,16,2,5">
                                 <TextBlock Text="GPU" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="GpuText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="12"/>
                             </Grid>
+
                             <ProgressBar x:Name="GpuBar" Style="{StaticResource HardwareBar}" Margin="2,0,2,0"/>
 
                             <Grid Margin="2,16,2,5">
                                 <TextBlock Text="Memory" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="MemoryText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="12"/>
                             </Grid>
+
                             <ProgressBar x:Name="MemoryBar" Style="{StaticResource HardwareBar}" Margin="2,0,2,0"/>
 
                             <Grid Margin="2,16,2,5">
                                 <TextBlock Text="Storage /" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="StorageText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="12"/>
                             </Grid>
+
                             <ProgressBar x:Name="StorageBar" Style="{StaticResource HardwareBar}" Margin="2,0,2,0"/>
 
                             <Border Height="1" Background="{StaticResource BorderBrush}" Margin="2,14,2,8"/>
+                            
                             <CheckBox x:Name="IncludeGpuCheckBox" Content="Include GPU readings" IsChecked="True" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="2,0,2,8" ToolTip="Disable to avoid running nvidia-smi during hardware checks."/>
                             <TextBlock x:Name="HardwareStatusText" Text="Monitoring off · No readings yet" Foreground="{StaticResource MutedBrush}" FontSize="11" TextWrapping="Wrap" Margin="2,0"/>
                         </StackPanel>
