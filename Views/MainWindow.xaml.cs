@@ -324,6 +324,7 @@ public partial class MainWindow : Window
             SetOpenBenchAvailability(null);
             _linuxPowerBusy = false;
             ControlsPanel.IsEnabled = true;
+            UpdatePowerButtons();
         }
         await RefreshAfterPowerAsync(false, 12);
     }
@@ -345,7 +346,12 @@ public partial class MainWindow : Window
             OutputText.Text = "Magic packet sent.";
         }
         catch (Exception ex) { OutputText.Text = ex.Message; }
-        finally { _linuxPowerBusy = false; ControlsPanel.IsEnabled = true; }
+        finally
+        {
+            _linuxPowerBusy = false;
+            ControlsPanel.IsEnabled = true;
+            UpdatePowerButtons();
+        }
         await RefreshAfterPowerAsync(false, 12);
     }
 

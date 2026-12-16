@@ -49,9 +49,23 @@ public class RemoteDesktopService
             try
             {
                 SessionChanged?.Invoke(true);
-                await desktop.WaitForExitAsync();
+
+                Task desktopExitTask = desktop.WaitForExitAsync();
+                Task tunnelExitTask = tunnel.WaitForExitAsync();
+
+                Task completedTask = await Task.WhenAny(desktopExitTask, tunnelExitTask);
+
+                if (completedTask == tunnelExitTask && !desktop.HasExited)
+                {
+                    if (!await ProcessCleanup.StopAsync(desktop)) { throw new InvalidOperationException( "SSH tunnel disconnected. Close Remote Desktop manually."); }
+
+                    throw new InvalidOperationException("Remote Desktop connection lost: SSH tunnel disconnected.");
+                }
+
+                await desktopExitTask;
             }
-            finally{
+            finally
+            {
                 _desktopProcess = null;
                 SessionChanged?.Invoke(false);
             }
