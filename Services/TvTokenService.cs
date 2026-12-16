@@ -72,4 +72,18 @@ internal static class TvTokenStore
             if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
         }
     }
+
+    public static async Task ResetAsync()
+    {
+        await Gate.WaitAsync();
+
+        try
+        {
+            string legacyPath = Path.Combine(AppPaths.DataDirectory, "tv-token.txt");
+
+            File.Delete(legacyPath);
+            File.Delete(AppPaths.TvTokenFile);
+        }
+        finally { Gate.Release(); }
+    }
 }

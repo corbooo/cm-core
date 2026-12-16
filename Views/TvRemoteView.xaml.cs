@@ -108,4 +108,30 @@ public partial class TvRemoteView : UserControl
             RemoteControls.IsEnabled = true;
         }
     }
+
+    private async void PairTv_Click(object sender, RoutedEventArgs e)
+    {
+        await RunAsync(async () =>
+        {
+            FeedbackText.Text = "Approve pairing on the TV if prompted...";
+
+            await _tvService.PairAsync();
+            return "TV pairing verified.";
+        });
+    }
+
+    private async void ResetPairing_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+
+        bool confirmed = CoreDialog.Confirm(Window.GetWindow(this)!, "Reset TV Pairing", "Remove the saved TV authorization?\n\n" + "You will need to pair with the TV again.");
+
+        if (!confirmed) return;
+
+        await RunAsync(async () =>
+        {
+            await _tvService.ResetPairingAsync();
+            return "Pairing cleared. Select Pair TV.";
+        });
+    }
 }

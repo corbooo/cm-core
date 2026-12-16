@@ -100,6 +100,15 @@
                         <Button Content="Source" Tag="KEY_SOURCE" Click="Key_Click"/>
                         <Button Content="Live TV" Tag="KEY_TV" Click="Key_Click"/>
                     </UniformGrid>
+
+                    <Border Height="1" Background="{StaticResource BorderBrush}" Margin="2,8"/>
+
+                    <TextBlock Text="PAIRING" Style="{StaticResource SectionLabel}"/>
+
+                    <UniformGrid Columns="2">
+                        <Button Content="Pair TV" Click="PairTv_Click"/>
+                        <Button Content="Reset Pairing" Click="ResetPairing_Click"/>
+                    </UniformGrid>
                 </StackPanel>
             </Border>
 

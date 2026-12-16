@@ -48,52 +48,83 @@ public class SamsungTvService
         return await _discovery.FindTvAsync() is not null;
     }
 
-    public async Task SendKeyAsync(string key)
-    {
-        string host = await ResolveTvHostAsync();
+public Task PairAsync()
+{
+    return ExecuteRemoteAsync(null);
+}
 
+    public Task SendKeyAsync(string key)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        return ExecuteRemoteAsync(key);
+    }
+
+    private async Task ExecuteRemoteAsync(string? key)
+    {
+        bool pairing = key is null;
+
+        string host = await ResolveTvHostAsync();
         string? token = await TvTokenStore.LoadAsync();
-        if (string.IsNullOrWhiteSpace(token)) { throw new InvalidOperationException("TV authentication token not found."); }
+
+        if (!pairing && string.IsNullOrWhiteSpace(token)) { throw new InvalidOperationException("TV not paired. Select Pair TV."); }
 
         string name = Convert.ToBase64String(Encoding.UTF8.GetBytes("SamsungTvRemoteCli"));
-        var uri = new UriBuilder("wss", host, 8002, "/api/v2/channels/samsung.remote.control") { Query = $"name={Uri.EscapeDataString(name)}" + $"&token={Uri.EscapeDataString(token)}" }.Uri;
+        string query = $"name={Uri.EscapeDataString(name)}";
+
+        if (!string.IsNullOrWhiteSpace(token)) { query += $"&token={Uri.EscapeDataString(token)}"; }
+
+        var uri = new UriBuilder("wss", host, 8002, "/api/v2/channels/samsung.remote.control") { Query = query }.Uri;
 
         using var socket = new ClientWebSocket();
 
         socket.Options.RemoteCertificateValidationCallback = (_, certificate, _, _) => DeviceDiscoveryService.MatchesCertificate(certificate);
 
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(pairing ? 45 : 20));
 
         try
         {
+            DeviceDiscoveryService.RequireHomeNetwork();
+
             await socket.ConnectAsync(uri, timeout.Token);
 
             while (true)
             {
                 string response = await ReceiveMessageAsync(socket, timeout.Token);
+
                 using var document = JsonDocument.Parse(response);
                 var root = document.RootElement;
 
-                if (!root.TryGetProperty("event", out var eventProperty)) continue;
+                if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("event", out var eventProperty)) { continue; }
 
                 string? eventName = eventProperty.GetString();
 
-                if (eventName == "ms.channel.unauthorized") throw new Exception("TV authorization denied.");
-                if (eventName == "ms.channel.connect")
-                {
-                    if (root.TryGetProperty("data", out var data) && data.TryGetProperty("token", out var newToken))
-                    {
-                        string? updatedToken = newToken.GetString();
+                if (eventName == "ms.channel.unauthorized") { throw new InvalidOperationException("TV authorization denied. Reset pairing and try again."); }
+                if (eventName != "ms.channel.connect") continue;
 
-                        if (!string.IsNullOrWhiteSpace(updatedToken) && updatedToken != token)
-                        {
-                            await TvTokenStore.SaveAsync(updatedToken);
-                        }
+                if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object && data.TryGetProperty("token", out var newToken))
+                {
+                    string? updatedToken = newToken.ValueKind switch
+                    {
+                        JsonValueKind.String => newToken.GetString(),
+                        JsonValueKind.Number => newToken.GetRawText(),
+                        _ => null
+                    };
+
+                    if (!string.IsNullOrWhiteSpace(updatedToken) && updatedToken != token)
+                    {
+                        await TvTokenStore.SaveAsync(updatedToken);
+                        token = updatedToken;
                     }
-                    break;
                 }
+
+                if (string.IsNullOrWhiteSpace(token)) { throw new InvalidOperationException( "TV did not provide a pairing token."); }
+
+                break;
             }
-            
+
+            // Pairing does not require sending a remote command.
+            if (pairing) return;
+
             var command = new
             {
                 method = "ms.remote.control",
@@ -108,11 +139,13 @@ public class SamsungTvService
 
             byte[] payload = JsonSerializer.SerializeToUtf8Bytes(command);
 
+            DeviceDiscoveryService.RequireHomeNetwork();
+
             await socket.SendAsync(new ArraySegment<byte>(payload), WebSocketMessageType.Text, true, timeout.Token);
             await Task.Delay(500);
         }
-        catch (OperationCanceledException) { throw new Exception("TV connection timed out."); }
-        catch (WebSocketException) { throw new Exception("TV connection failed. Check connectivity and certificate."); }
+        catch (OperationCanceledException) { throw new TimeoutException(pairing ? "Pairing timed out. Check the TV for an approval request." : "TV connection timed out."); }
+        catch (WebSocketException) { throw new InvalidOperationException("TV connection failed. Check connectivity and certificate."); }
     }
 
     private async Task<string> ReceiveMessageAsync(ClientWebSocket socket, CancellationToken cancellationToken)
@@ -242,4 +275,6 @@ public class SamsungTvService
         }
         finally { _volumeGate.Release(); }
     }
+
+    public Task ResetPairingAsync() { return TvTokenStore.ResetAsync(); }
 }
