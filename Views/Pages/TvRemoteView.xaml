@@ -11,16 +11,18 @@
     <StackPanel Margin="20,12,20,12">
 
         <!-- Device heading -->
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-            <Border Style="{StaticResource DeviceIcon}" Background="{StaticResource TvSurfaceBrush}">
-                <Path Data="M2,5 L22,5 L22,19 L2,19 Z M8,22 L16,22 M12,19 L12,22" Stroke="{StaticResource TvTintBrush}" StrokeThickness="1.8" StrokeLineJoin="Round" Stretch="Uniform"/>
-            </Border>
+        <Border Style="{StaticResource DeviceHeader}" Background="{StaticResource TvHeaderBrush}">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource DeviceIcon}" Background="{StaticResource TvSurfaceBrush}" Width="48" Height="48" Padding="11">
+                    <Path Data="M2,5 L22,5 L22,19 L2,19 Z M8,22 L16,22 M12,19 L12,22" Stroke="{StaticResource TvTintBrush}" StrokeThickness="1.8" StrokeLineJoin="Round" Stretch="Uniform"/>
+                </Border>
 
-            <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="Samsung TV" FontSize="30" FontWeight="Bold"/>
-                <TextBlock Text="Entertainment · Remote control" Foreground="{StaticResource MutedBrush}" FontSize="13"/>
+                <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Samsung TV" FontSize="28" FontWeight="Bold"/>
+                    <TextBlock Text="Entertainment · Remote control" Foreground="{StaticResource MutedBrush}" FontSize="13"/>
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
+        </Border>
 
         <StackPanel x:Name="RemoteControls">
 

@@ -36,6 +36,18 @@
         <GradientStop Color="#1A1F23" Offset="1"/>
     </LinearGradientBrush>
 
+    <LinearGradientBrush x:Key="OpenBenchHeaderBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#392E26" Offset="0"/>
+        <GradientStop Color="#242526" Offset="0.65"/>
+        <GradientStop Color="#1A1F23" Offset="1"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="TvHeaderBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#302D42" Offset="0"/>
+        <GradientStop Color="#22232C" Offset="0.65"/>
+        <GradientStop Color="#1A1F23" Offset="1"/>
+    </LinearGradientBrush>
+
     <!-- Standard button -->
     <Style x:Key="CoreButton" TargetType="Button">
         <Setter Property="Background" Value="{StaticResource ButtonBrush}"/>
@@ -85,6 +97,11 @@
     <PathGeometry x:Key="PowerIcon" Figures="M12,2 L12,11 M7,4 A9,9 0 1 0 17,4"/>
     <PathGeometry x:Key="DisconnectIcon" Figures="M5,5 L19,19 M19,5 L5,19"/>
     <PathGeometry x:Key="SettingsIcon" Figures="M3,6 L21,6 M3,12 L21,12 M3,18 L21,18 M8,3 L8,9 M16,9 L16,15 M10,15 L10,21"/>
+    <PathGeometry x:Key="RefreshIcon" Figures="M20,11 A8,8 0 1 0 18,18 M20,4 L20,11 L13,11"/>
+    <PathGeometry x:Key="MinimizeIcon" Figures="M5,12 L19,12"/>
+    <PathGeometry x:Key="MaximizeIcon" Figures="M6,6 H18 V18 H6 Z"/>
+    <PathGeometry x:Key="RestoreIcon" Figures="M9,5 H19 V15 H15 M5,9 H15 V19 H5 Z"/>
+    <PathGeometry x:Key="CloseIcon" Figures="M6,6 L18,18 M18,6 L6,18"/>
 
     <!-- Shared icon appearance -->
     <Style x:Key="ActionIcon" TargetType="Path">
@@ -97,6 +114,22 @@
         <Setter Property="Stretch" Value="Uniform"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+    </Style>
+
+    <Style x:Key="TitleIcon" TargetType="Path" BasedOn="{StaticResource ActionIcon}">
+        <Setter Property="Width" Value="24"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Stretch" Value="None"/>
+        <Setter Property="StrokeThickness" Value="1.6"/>
+    </Style>
+
+    <Style x:Key="WindowSizeIcon" TargetType="Path" BasedOn="{StaticResource TitleIcon}">
+        <Setter Property="Data" Value="{StaticResource MaximizeIcon}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                <Setter Property="Data" Value="{StaticResource RestoreIcon}"/>
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 
     <!-- Primary action -->
@@ -195,16 +228,27 @@
         <Setter Property="FontSize" Value="12"/>
     </Style>
 
+    <DataTemplate x:Key="RefreshButtonContent">
+        <Path Data="{StaticResource RefreshIcon}" Style="{StaticResource ActionIcon}" Width="19" Height="19"/>
+    </DataTemplate>
+
+    <DataTemplate x:Key="RefreshLabelContent">
+        <StackPanel Orientation="Horizontal">
+            <Path Data="{StaticResource RefreshIcon}" Style="{StaticResource ActionIcon}" Margin="0,0,8,0"/>
+            <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+        </StackPanel>
+    </DataTemplate>
+
     <!-- Small card-header refresh action -->
     <Style x:Key="SmallRefreshButton" TargetType="Button" BasedOn="{StaticResource CoreButton}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-        <Setter Property="Width" Value="27"/>
-        <Setter Property="Height" Value="26"/>
+        <Setter Property="Width" Value="34"/>
+        <Setter Property="Height" Value="34"/>
         <Setter Property="MinHeight" Value="0"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Margin" Value="0"/>
-        <Setter Property="FontSize" Value="17"/>
+        <Setter Property="ContentTemplate" Value="{StaticResource RefreshButtonContent}"/>
     </Style>
 
     <!-- Device card -->
@@ -214,6 +258,12 @@
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="20"/>
         <Setter Property="Padding" Value="20"/>
+    </Style>
+
+    <Style x:Key="DeviceHeader" TargetType="Border" BasedOn="{StaticResource DeviceCard}">
+        <Setter Property="Padding" Value="14,10"/>
+        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="Margin" Value="0,0,0,12"/>
     </Style>
 
     <!-- Status pill: neutral background, live foreground from code-behind -->
@@ -247,12 +297,20 @@
     <Style x:Key="TitleButton" TargetType="Button" BasedOn="{StaticResource CoreButton}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-        <Setter Property="Width" Value="38"/>
-        <Setter Property="Height" Value="30"/>
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="36"/>
         <Setter Property="MinHeight" Value="0"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Margin" Value="0"/>
-        <Setter Property="FontSize" Value="16"/>
+    </Style>
+
+    <Style x:Key="CloseTitleButton" TargetType="Button" BasedOn="{StaticResource TitleButton}">
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource PowerDownBrush}"/>
+                <Setter Property="Foreground" Value="{StaticResource PowerDownTextBrush}"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- Hardware Bar -->

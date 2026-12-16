@@ -156,8 +156,20 @@ public partial class MainWindow : Window
         {
             bool selected = button == navigation;
 
-            button.Background = (Brush)FindResource(selected ? "SelectedNavBrush" : "SurfaceBrush");
-            button.Foreground = (Brush)FindResource(selected ? "AccentBrush" : "MutedBrush");
+            (string tintKey, string backgroundKey) = button == OpenBenchNav
+                ? ("OpenBenchTintBrush", "OpenBenchSurfaceBrush")
+                : button == TvNav
+                    ? ("TvTintBrush", "TvSurfaceBrush")
+                    : ("AccentBrush", "SelectedNavBrush");
+
+            Brush tint = (Brush)FindResource(tintKey);
+
+            button.Background = (Brush)FindResource(selected ? backgroundKey : "SurfaceBrush");
+            button.Foreground = selected || button == OpenBenchNav || button == TvNav
+                ? tint
+                : (Brush)FindResource("MutedBrush");
+
+            button.BorderBrush = selected ? tint : Brushes.Transparent;
         }
 
         UpdateStatusTimers();
