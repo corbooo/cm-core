@@ -91,4 +91,25 @@ public class DeskflowService
 
         if (errors.Count > 0) throw new Exception(string.Join("; ", errors));
     }
+
+    internal static string GetLocalDiagnosticStatus()
+    {
+        if (!File.Exists(ServerPath)) { throw new FileNotFoundException("Deskflow executable was not found."); }
+
+        var properties = IPGlobalProperties.GetIPGlobalProperties();
+        bool listening = properties.GetActiveTcpListeners().Any(p => p.Port == Port);
+        bool connected = properties.GetActiveTcpConnections().Any(c => c.LocalEndPoint.Port == Port && c.State == TcpState.Established);
+
+        if (connected)  return $"Installed. TCP connection on port {Port}.";
+        if (listening) return $"Installed. Port {Port} is listening.";
+
+        return $"Installed. Port {Port} is idle.";
+    }
+
+    internal async Task<string> GetClientDiagnosticStatusAsync()
+    {
+        string state = await _sshService.ExecuteAsync($"systemctl --user show -p ActiveState --value {Unit}", commandTimeout: TimeSpan.FromSeconds(10));
+
+        return $"Ubuntu client service: {state}.";
+    }
 }

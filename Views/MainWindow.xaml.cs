@@ -261,6 +261,16 @@ public partial class MainWindow : Window
         if (key == "KEY_POWER") await RefreshAfterPowerAsync(true, 3);
     }
 
+    private void Diagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        if (_tvRemoteView?.IsBusy == true || _linuxPowerBusy || _deskflowBusy || !TvKeysPanel.IsEnabled || !TvWakeButton.IsEnabled) { return;  }
+
+        var service = new DiagnosticsService(_sshService, _tvService);
+        var window = new DiagnosticsWindow(service) { Owner = this };
+
+        window.ShowDialog();
+    }
+
     private async Task PowerActionAsync(string command, string action)
     {
         if (_linuxPowerBusy) return;
