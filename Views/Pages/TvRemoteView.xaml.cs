@@ -40,7 +40,7 @@ public partial class TvRemoteView : UserControl
         {
             await _tvService.SendKeyAsync(key);
 
-            if (key == "KEY_POWER") CurrentVolumeText.Text = "Current: Unknown";
+            if (key == "KEY_POWER") CurrentVolumeText.Text = "—";
             return $"{button.Content} command sent.";
         });
     }
@@ -76,7 +76,7 @@ public partial class TvRemoteView : UserControl
 
     private void UpdateVolume(int volume)
     {
-        CurrentVolumeText.Text = $"Current: {volume}";
+        CurrentVolumeText.Text = volume.ToString();
         VolumeSlider.Value = volume;
     }
 
