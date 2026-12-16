@@ -36,7 +36,7 @@
                 <RowDefinition Height="42"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="26"/>
+                <RowDefinition Height="42"/>
             </Grid.RowDefinitions>
 
             <!-- Title bar -->
@@ -61,7 +61,7 @@
             </UniformGrid>
 
             <!-- Dashboard -->
-            <ScrollViewer x:Name="DashboardView" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="DashboardView" Grid.Row="2" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
                 <Grid Margin="20,12,20,12">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -137,7 +137,7 @@
                                         <Button x:Name="MirrorButton" Content="Mirror Desktop" Style="{StaticResource CoreButton}" Click="Mirror_Click" IsEnabled="False"/>
                                     </StackPanel>
 
-                                    <Button x:Name="DisconnectButton" Content="Disconnect" Click="Disconnect_Click" IsEnabled="False" Visibility="Collapsed"/>
+                                    <Button x:Name="DisconnectButton" Content="Disconnect" Style="{StaticResource DisconnectAction}" Click="Disconnect_Click" IsEnabled="False" Visibility="Collapsed"/>
                                 </StackPanel>
 
                                 <!-- Command feedback -->
@@ -280,7 +280,7 @@
                             </StackPanel>
 
                             <Button x:Name="DeskflowButton" Content="Start Deskflow" Click="Deskflow_Click" ToolTip="Share the Windows keyboard and mouse with OpenBench"/>
-                            <Button Content="Disconnect" Click="Disconnect_Click" IsEnabled="{Binding IsEnabled, ElementName=DisconnectButton}" Visibility="{Binding Visibility, ElementName=DisconnectButton}"/>
+                            <Button Content="Disconnect" Click="Disconnect_Click" Style="{StaticResource DisconnectAction}" IsEnabled="{Binding IsEnabled, ElementName=DisconnectButton}" Visibility="{Binding Visibility, ElementName=DisconnectButton}"/>
 
                             <Border Height="1" Background="{StaticResource BorderBrush}" Margin="2,10"/>
 
@@ -354,13 +354,22 @@
             </Grid>
 
             <!-- TV remote -->
-            <ScrollViewer x:Name="TvRemoteHost" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed"/>
+            <ScrollViewer x:Name="TvRemoteHost" Grid.Row="2" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed"/>
+
+            <!-- Settings -->
+            <ContentControl x:Name="SettingsHost" Grid.Row="2" Visibility="Collapsed"/>
 
             <!-- Footer -->
             <Grid Grid.Row="3" Margin="12,0">
                 <TextBlock Text="CM Core · Local network" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/>
 
-                <Button Content="Diagnostics" Style="{StaticResource CoreButton}" HorizontalAlignment="Center" VerticalAlignment="Center" Height="22" MinHeight="0" Margin="0" Padding="8,2" FontSize="10" Click="Diagnostics_Click"/>
+                <Button x:Name="SettingsNav" Content="⚙  Settings" Style="{StaticResource NavButton}" HorizontalAlignment="Center" VerticalAlignment="Center" Width="160" Height="32" MinHeight="0" Margin="0" Padding="8,4" Click="Settings_Click"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource SettingsIcon}" Style="{StaticResource ActionIcon}" Margin="0,0,8,0"/>
+
+                        <TextBlock Text="Settings" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
 
                 <!-- Dashboard refresh selector -->
                 <Button x:Name="RefreshRateButton" Content="Refresh · Manual" Style="{StaticResource CoreButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Height="22" MinHeight="0" Margin="0" Padding="8,2" FontSize="10" Click="RefreshRate_Click" Visibility="{Binding Visibility, ElementName=DashboardView}"/>

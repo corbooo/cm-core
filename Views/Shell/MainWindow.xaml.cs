@@ -148,10 +148,12 @@ public partial class MainWindow : Window
         DashboardView.Visibility = screen == DashboardView ? Visibility.Visible : Visibility.Collapsed;
         OpenBenchHost.Visibility = screen == OpenBenchHost ? Visibility.Visible : Visibility.Collapsed;
         TvRemoteHost.Visibility = screen == TvRemoteHost ? Visibility.Visible : Visibility.Collapsed;
+        SettingsHost.Visibility = screen == SettingsHost ? Visibility.Visible : Visibility.Collapsed;
 
-        foreach (Button button in new[] { DashboardNav, OpenBenchNav, TvNav })
+        foreach (Button button in new[] { DashboardNav, OpenBenchNav, TvNav, SettingsNav })
         {
             bool selected = button == navigation;
+
             button.Background = (Brush)FindResource(selected ? "SelectedNavBrush" : "SurfaceBrush");
             button.Foreground = (Brush)FindResource(selected ? "AccentBrush" : "MutedBrush");
         }
@@ -275,14 +277,12 @@ public partial class MainWindow : Window
         if (key == "KEY_POWER") await RefreshAfterPowerAsync(true, 3);
     }
 
-    private void Diagnostics_Click(object sender, RoutedEventArgs e)
+    private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        if (_tvRemoteView?.IsBusy == true || _linuxPowerBusy || _deskflowBusy || !TvKeysPanel.IsEnabled || !TvWakeButton.IsEnabled) { return;  }
+        if (_tvRemoteView?.IsBusy == true || SettingsHost.Visibility == Visibility.Visible || _linuxPowerBusy || _deskflowBusy || !TvKeysPanel.IsEnabled || !TvWakeButton.IsEnabled) { return; }
 
-        var service = new DiagnosticsService(_sshService, _tvService);
-        var window = new DiagnosticsWindow(service) { Owner = this };
-
-        window.ShowDialog();
+        SettingsHost.Content ??= new SettingsView(new DiagnosticsService(_sshService, _tvService));
+        ShowScreen(SettingsHost, SettingsNav);
     }
 
     private async Task PowerActionAsync(string command, string action)
