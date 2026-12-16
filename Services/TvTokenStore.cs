@@ -14,27 +14,38 @@ internal static class TvTokenStore
 
         try
         {
-            if (File.Exists(AppPaths.TvTokenFile))
-            {
-                byte[] encrypted = await File.ReadAllBytesAsync(AppPaths.TvTokenFile);
-                byte[] decrypted = ProtectedData.Unprotect(encrypted, null, DataProtectionScope.CurrentUser);
+            string legacyPath = Path.Combine(AppPaths.DataDirectory, "tv-token.txt");
+            string? migratedToken = null;
 
-                try { return Encoding.UTF8.GetString(decrypted); }
-                finally { CryptographicOperations.ZeroMemory(decrypted); }
+            // Migrate plaintext credentials if necessary.
+            if (!File.Exists(AppPaths.TvTokenFile))
+            {
+                if (!File.Exists(legacyPath)) return null;
+
+                migratedToken = (await File.ReadAllTextAsync(legacyPath)).Trim();
+
+                if (string.IsNullOrWhiteSpace(migratedToken)) return null;
+
+                await SaveCoreAsync(migratedToken);
             }
 
-            // Migrate the existing plaintext token.
-            string legacyPath = Path.Combine(AppPaths.DataDirectory, "tv-token.txt");
+            // Read and verify the encrypted credentials.
+            byte[] encrypted = await File.ReadAllBytesAsync(AppPaths.TvTokenFile);
+            byte[] decrypted = ProtectedData.Unprotect(encrypted, null, DataProtectionScope.CurrentUser);
 
-            if (!File.Exists(legacyPath))  return null;
+            try
+            {
+                string token = Encoding.UTF8.GetString(decrypted);
 
-            string token = (await File.ReadAllTextAsync(legacyPath)).Trim();
+                if (string.IsNullOrWhiteSpace(token)) { throw new InvalidOperationException("Invalid saved TV token."); }
+                if (migratedToken != null && token != migratedToken) { throw new InvalidOperationException("TV token migration verification failed."); }
 
-            if (string.IsNullOrWhiteSpace(token)) return null;
+                // Remove plaintext credentials only after verification.
+                File.Delete(legacyPath);
 
-            await SaveCoreAsync(token);
-
-            return token;
+                return token;
+            }
+            finally { CryptographicOperations.ZeroMemory(decrypted); }
         }
         finally { Gate.Release(); }
     }
