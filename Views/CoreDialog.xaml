@@ -5,10 +5,6 @@
         WindowStartupLocation="CenterOwner" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
         Background="#111416" Foreground="#E4E8EB" FontFamily="Segoe UI" UseLayoutRounding="True">
 
-    <Window.Resources>
-        <ResourceDictionary Source="../Styles/Theme.xaml"/>
-    </Window.Resources>
-
     <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Background="{StaticResource SurfaceBrush}">
         <StackPanel>
             <Grid Height="42" Background="{StaticResource BackgroundBrush}">

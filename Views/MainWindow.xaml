@@ -7,34 +7,13 @@
         Background="#101416" Foreground="#E4E8EB" FontFamily="Segoe UI" UseLayoutRounding="True">
 
     <Window.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="../Styles/Theme.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
+        <Style TargetType="Button" BasedOn="{StaticResource CompactButton}"/>
 
-            <Style TargetType="Button" BasedOn="{StaticResource CoreButton}">
-                <Setter Property="MinHeight" Value="30"/>
-                <Setter Property="Padding" Value="6,4"/>
-                <Setter Property="Margin" Value="2"/>
-                <Setter Property="FontSize" Value="12"/>
-            </Style>
-
-            <Style x:Key="CompactAccent" TargetType="Button" BasedOn="{StaticResource AccentButton}">
-                <Setter Property="MinHeight" Value="30"/>
-                <Setter Property="Padding" Value="6,4"/>
-                <Setter Property="Margin" Value="2"/>
-                <Setter Property="FontSize" Value="12"/>
-            </Style>
-
-            <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource CoreButton}">
-                <Setter Property="MinHeight" Value="30"/>
-                <Setter Property="Padding" Value="8,4"/>
-                <Setter Property="Margin" Value="2"/>
-                <Setter Property="FontSize" Value="12"/>
-                <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
-                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-            </Style>
-        </ResourceDictionary>
+        <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource CompactButton}">
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+        </Style>
     </Window.Resources>
 
     <shell:WindowChrome.WindowChrome>

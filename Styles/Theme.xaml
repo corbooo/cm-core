@@ -63,6 +63,22 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
+    <!-- Compact button -->
+    <Style x:Key="CompactButton" TargetType="Button" BasedOn="{StaticResource CoreButton}">
+        <Setter Property="MinHeight" Value="30"/>
+        <Setter Property="Padding" Value="6,4"/>
+        <Setter Property="Margin" Value="2"/>
+        <Setter Property="FontSize" Value="12"/>
+    </Style>
+
+    <!-- Compact primary action -->
+    <Style x:Key="CompactAccent" TargetType="Button" BasedOn="{StaticResource AccentButton}">
+        <Setter Property="MinHeight" Value="30"/>
+        <Setter Property="Padding" Value="6,4"/>
+        <Setter Property="Margin" Value="2"/>
+        <Setter Property="FontSize" Value="12"/>
+    </Style>
+
     <!-- Lightweight navigation action -->
     <Style x:Key="LinkButton" TargetType="Button" BasedOn="{StaticResource CoreButton}">
         <Setter Property="Background" Value="Transparent"/>

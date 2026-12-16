@@ -14,10 +14,6 @@
         FontFamily="Segoe UI"
         UseLayoutRounding="True">
 
-    <Window.Resources>
-        <ResourceDictionary Source="../Styles/Theme.xaml"/>
-    </Window.Resources>
-
     <Grid Margin="18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
