@@ -23,6 +23,8 @@
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="14"/>
         </Style>
     </Window.Resources>
 
@@ -61,13 +63,12 @@
                 </StackPanel>
             </Grid>
 
-            <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource CompactButton}">
-                <Setter Property="Padding" Value="8,4"/>
-                <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
-                <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-                <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="FontSize" Value="14"/>
-            </Style>
+            <!-- Navigation -->
+            <UniformGrid Grid.Row="1" Columns="3" Margin="12,6,12,4">
+                <Button x:Name="DashboardNav" Content="Dashboard" Style="{StaticResource NavButton}" Background="{StaticResource SelectedNavBrush}" Foreground="{StaticResource AccentBrush}" BorderBrush="{StaticResource AccentBrush}" Click="ShowDashboard_Click"/>
+                <Button x:Name="OpenBenchNav" Content="OpenBench" Style="{StaticResource NavButton}" Foreground="{StaticResource OpenBenchTintBrush}" Click="ShowOpenBench_Click"/>
+                <Button x:Name="TvNav" Content="TV Remote" Style="{StaticResource NavButton}" Foreground="{StaticResource TvTintBrush}" Click="OpenTvRemote_Click"/>
+            </UniformGrid>
 
             <!-- Dashboard -->
             <ScrollViewer x:Name="DashboardView" Grid.Row="2" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
@@ -101,37 +102,38 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- OpenBench card -->
+                    <!-- OpenBench card -->
                         <Border Style="{StaticResource DeviceCard}">
                             <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="12"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="12"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
 
-                                <!-- Device heading -->
-                                <Border Style="{StaticResource DeviceHeader}" Background="{StaticResource OpenBenchHeaderBrush}">
-                                    <Grid>
-                                        <Border Style="{StaticResource DeviceIcon}" Background="{StaticResource OpenBenchSurfaceBrush}" Width="48" Height="48" Padding="11">
-                                            <Path Data="M3,3 L21,3 L21,21 L3,21 Z M3,9 L21,9 M3,15 L21,15 M6,6 L8,6 M6,12 L8,12 M6,18 L8,18" Stroke="{StaticResource OpenBenchTintBrush}" StrokeThickness="1.8" StrokeLineJoin="Round" Stretch="Uniform"/>
-                                        </Border>
+                                <!-- Device header -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
 
-                                        <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="OpenBench" FontSize="28" FontWeight="Bold"/>
-                                            <TextBlock Text="Linux · Ubuntu" Foreground="{StaticResource MutedBrush}" FontSize="13"/>
-                                        </StackPanel>
+                                    <Border Style="{StaticResource DeviceIcon}" Background="{StaticResource OpenBenchSurfaceBrush}">
+                                        <Path Data="M3,3 L21,3 L21,21 L3,21 Z M3,9 L21,9 M3,15 L21,15 M6,6 L8,6 M6,12 L8,12 M6,18 L8,18" Stroke="{StaticResource OpenBenchTintBrush}" StrokeThickness="1.8" StrokeLineJoin="Round" Stretch="Uniform"/>
+                                    </Border>
 
-                                        <TextBlock Text="{Binding Text, ElementName=StatusText}" Foreground="{Binding Foreground, ElementName=StatusText}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                        <Button Content="Refresh" Style="{StaticResource SmallRefreshButton}" Foreground="{StaticResource OpenBenchTintBrush}" Click="Refresh_Click" ToolTip="Refresh OpenBench" IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}"/>
-                                    </Grid>
-                                </Border>
+                                    <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                                        <TextBlock Text="OpenBench" FontSize="22" FontWeight="Bold"/>
+                                        <TextBlock Text="Linux · Ubuntu" Foreground="{StaticResource MutedBrush}" FontSize="13"/>
+                                        <TextBlock x:Name="StatusText" Text="Checking..." Foreground="Gray" FontSize="13" Margin="0,4,0,0"/>
+                                        <TextBlock x:Name="UptimeText" Text="Uptime: Unknown" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                    </StackPanel>
+
+                                    <Button Grid.Column="2" Content="Refresh" Style="{StaticResource SmallRefreshButton}" Click="Refresh_Click" ToolTip="Refresh OpenBench" AutomationProperties.Name="Refresh OpenBench" IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}"/>
+                                </Grid>
 
                                 <!-- Quick controls -->
                                 <StackPanel Grid.Row="1" Margin="0,18,0,0">
@@ -187,7 +189,7 @@
                                         <TextBlock Text="Local network" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
                                     </StackPanel>
 
-                                    <Button Grid.Column="2" x:Name="TvRefreshButton" Content="↻" Style="{StaticResource SmallRefreshButton}" Click="TvRefresh_Click" ToolTip="Refresh TV" AutomationProperties.Name="Refresh TV"/>
+                                    <Button Grid.Column="2" x:Name="TvRefreshButton" Content="Refresh" Style="{StaticResource SmallRefreshButton}" Click="TvRefresh_Click" ToolTip="Refresh TV" AutomationProperties.Name="Refresh TV"/>
                                 </Grid>
 
                                 <!-- Quick controls -->
@@ -221,123 +223,139 @@
             <ScrollViewer x:Name="OpenBenchHost" Grid.Row="2" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
                 <StackPanel Margin="20,12,20,12">
                     <!-- Device heading -->
-                    <Grid Margin="0,0,0,16">
-                        <StackPanel Orientation="Horizontal">
-                            <Border Style="{StaticResource DeviceIcon}" Background="{StaticResource OpenBenchSurfaceBrush}">
-                                <Path Data="M3,3 L21,3 L21,21 L3,21 Z M3,9 L21,9 M3,15 L21,15 M6,6 L8,6 M6,12 L8,12 M6,18 L8,18" Stroke="{StaticResource OpenBenchTintBrush}" StrokeThickness="1.8" StrokeLineJoin="Round" Stretch="Uniform"/>
-                            </Border>
+                    <Border Style="{StaticResource DeviceHeader}" Background="{StaticResource OpenBenchHeaderBrush}">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource DeviceIcon}" Background="{StaticResource OpenBenchSurfaceBrush}" Width="48" Height="48" Padding="11">
+                                    <Path Data="M3,3 L21,3 L21,21 L3,21 Z M3,9 L21,9 M3,15 L21,15 M6,6 L8,6 M6,12 L8,12 M6,18 L8,18" Stroke="{StaticResource OpenBenchTintBrush}" StrokeThickness="1.8" StrokeLineJoin="Round" Stretch="Uniform"/>
+                                </Border>
 
-                            <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="OpenBench" FontSize="30" FontWeight="Bold"/>
-                                <TextBlock Text="Linux · Ubuntu" Foreground="{StaticResource MutedBrush}" FontSize="13"/>
+                                <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="OpenBench" FontSize="28" FontWeight="Bold"/>
+                                    <TextBlock Text="Linux · Ubuntu" Foreground="{StaticResource MutedBrush}" FontSize="13"/>
+                                </StackPanel>
                             </StackPanel>
-                        </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Text, ElementName=StatusText}" Foreground="{Binding Foreground, ElementName=StatusText}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                            <Button Content="↻" Style="{StaticResource SmallRefreshButton}" Click="Refresh_Click" ToolTip="Refresh OpenBench" IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}"/>
-                        </StackPanel>
-                    </Grid>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Text, ElementName=StatusText}" Foreground="{Binding Foreground, ElementName=StatusText}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <Button Content="Refresh" Style="{StaticResource SmallRefreshButton}" Foreground="{StaticResource OpenBenchTintBrush}" Click="Refresh_Click" ToolTip="Refresh OpenBench" IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
 
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="12"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- Left column -->
-                        <StackPanel>
-                            <!-- System controls -->
-                            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource DeviceCard}" Padding="16">
-                                <StackPanel IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}">
-                                    <TextBlock Text="System controls" FontSize="20" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{Binding Text, ElementName=UptimeText}" Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="0,6,0,12"/>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="12"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
-                                    <UniformGrid Columns="2">
-                                        <Button Content="Wake" Style="{StaticResource WakeAction}" Click="Wake_Click" IsEnabled="{Binding IsEnabled, ElementName=WakeButton}"/>
-                                        <Button Content="Shutdown" Style="{StaticResource PowerDownAction}" Click="Shutdown_Click" IsEnabled="{Binding IsEnabled, ElementName=ShutdownButton}"/>
-                                    </UniformGrid>
+                        <!-- System controls -->
+                        <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource DeviceCard}" Padding="16">
+                            <StackPanel IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}">
+                                <TextBlock Text="System controls" FontSize="20" FontWeight="SemiBold"/>
+                                <TextBlock Text="{Binding Text, ElementName=UptimeText}" Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="0,6,0,12"/>
 
-                                    <Button x:Name="RestartButton" Content="↻  Restart" Click="Restart_Click" IsEnabled="False"/>
+                                <UniformGrid Columns="2">
+                                    <Button Content="Wake" Style="{StaticResource WakeAction}" Click="Wake_Click" IsEnabled="{Binding IsEnabled, ElementName=WakeButton}"/>
+                                    <Button Content="Shutdown" Style="{StaticResource PowerDownAction}" Click="Shutdown_Click" IsEnabled="{Binding IsEnabled, ElementName=ShutdownButton}"/>
+                                </UniformGrid>
+
+                                <Button x:Name="RestartButton" Content="Restart" ContentTemplate="{StaticResource RefreshLabelContent}" Click="Restart_Click" IsEnabled="False"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Remote access -->
+                        <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource DeviceCard}" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="Remote access" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                                <UniformGrid Columns="2" IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}">
+                                    <Button Content="Mirror Desktop" Click="Mirror_Click" IsEnabled="{Binding IsEnabled, ElementName=MirrorButton}"/>
+                                    <Button x:Name="ExtendButton" Content="Extend Desktop" Click="Extend_Click" IsEnabled="False"/>
+                                </UniformGrid>
+
+                                <UniformGrid Columns="2">
+                                    <StackPanel IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}">
+                                        <Button x:Name="SshTerminalButton" Content="Open SSH Terminal" Style="{StaticResource OpenBenchAction}" Click="SshTerminal_Click" IsEnabled="False"/>
+                                    </StackPanel>
+
+                                    <Button x:Name="DeskflowButton" Content="Start Deskflow" Click="Deskflow_Click" ToolTip="Share the Windows keyboard and mouse with OpenBench"/>
+                                </UniformGrid>
+
+                                <Button Content="Disconnect" Style="{StaticResource DisconnectAction}" Click="Disconnect_Click" IsEnabled="{Binding IsEnabled, ElementName=DisconnectButton}" Visibility="{Binding Visibility, ElementName=DisconnectButton}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Hardware -->
+                        <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource DeviceCard}" Padding="16">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="Hardware" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Button x:Name="HardwareRefreshButton" Content="Refresh" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="HardwareRefresh_Click" ToolTip="Read hardware once"/>
+                                </Grid>
+
+                                <Grid Margin="0,4,0,6">
+                                    <TextBlock Text="CPU" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="CpuText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="13"/>
+                                </Grid>
+                                <ProgressBar x:Name="CpuBar" Style="{StaticResource HardwareBar}"/>
+
+                                <Grid Margin="0,9,0,6">
+                                    <TextBlock Text="GPU" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="GpuText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="13"/>
+                                </Grid>
+                                <ProgressBar x:Name="GpuBar" Style="{StaticResource HardwareBar}"/>
+
+                                <Grid Margin="0,9,0,6">
+                                    <TextBlock Text="Memory" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="MemoryText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="13"/>
+                                </Grid>
+                                <ProgressBar x:Name="MemoryBar" Style="{StaticResource HardwareBar}"/>
+
+                                <Grid Margin="0,9,0,6">
+                                    <TextBlock Text="Storage /" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="StorageText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="13"/>
+                                </Grid>
+                                <ProgressBar x:Name="StorageBar" Style="{StaticResource HardwareBar}"/>
+
+                                <CheckBox x:Name="IncludeGpuCheckBox" Content="Include GPU readings" IsChecked="True" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,6"/>
+                                <TextBlock x:Name="HardwareStatusText" Text="Monitoring off · No readings yet" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Media -->
+                        <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource DeviceCard}" Padding="16">
+                            <Grid x:Name="MediaControls">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <Grid>
+                                    <TextBlock Text="Now playing" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Button Content="Refresh" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="MediaRefresh_Click" ToolTip="Refresh current track"/>
+                                </Grid>
+
+                                <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="4,12">
+                                    <TextBlock x:Name="MediaTrackText" Text="No track retrieved" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
+                                    <TextBlock x:Name="MediaStatusText" Text="Refresh to read the active player" Foreground="{StaticResource MutedBrush}" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0"/>
                                 </StackPanel>
-                            </Border>
 
-                            <!-- Remote access -->
-                            <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource DeviceCard}" Padding="16">
-                                <StackPanel>
-                                    <TextBlock Text="Remote access" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12"/>
-
-                                    <UniformGrid Columns="2" IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}">
-                                        <Button Content="Mirror Desktop" Click="Mirror_Click" IsEnabled="{Binding IsEnabled, ElementName=MirrorButton}"/>
-                                        <Button x:Name="ExtendButton" Content="Extend Desktop" Click="Extend_Click" IsEnabled="False"/>
-                                    </UniformGrid>
-
-                                    <UniformGrid Columns="2">
-                                        <StackPanel IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}">
-                                            <Button x:Name="SshTerminalButton" Content="Open SSH Terminal" Style="{StaticResource OpenBenchAction}" Click="SshTerminal_Click" IsEnabled="False"/>
-                                        </StackPanel>
-
-                                        <Button x:Name="DeskflowButton" Content="Start Deskflow" Click="Deskflow_Click" ToolTip="Share the Windows keyboard and mouse with OpenBench"/>
-                                    </UniformGrid>
-
-                                    <Button Content="Disconnect" Style="{StaticResource DisconnectAction}" Click="Disconnect_Click" IsEnabled="{Binding IsEnabled, ElementName=DisconnectButton}" Visibility="{Binding Visibility, ElementName=DisconnectButton}"/>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-
-                        <!-- Right column -->
-                        <StackPanel Grid.Column="2">
-                            <!-- Hardware -->
-                            <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource DeviceCard}" Padding="16">
-                                <StackPanel>
-                                        <TextBlock Text="Hardware" FontSize="20" FontWeight="SemiBold"/>
-                                        <Button x:Name="HardwareRefreshButton" Content="↻" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="HardwareRefresh_Click" ToolTip="Read hardware once"/>
-
-                                        <TextBlock Text="CPU" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="CpuText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="13"/>
-
-                                        <ProgressBar x:Name="CpuBar" Style="{StaticResource HardwareBar}"/>
-
-                                        <TextBlock Text="GPU" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="GpuText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="13"/>
-
-                                        <ProgressBar x:Name="GpuBar" Style="{StaticResource HardwareBar}"/>
-
-                                        <TextBlock Text="Memory" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="MemoryText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="13"/>
-
-                                        <ProgressBar x:Name="MemoryBar" Style="{StaticResource HardwareBar}"/>
-
-                                        <TextBlock Text="Storage /" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="StorageText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="13"/>
-
-                                        <ProgressBar x:Name="StorageBar" Style="{StaticResource HardwareBar}"/>
-
-                                    <CheckBox x:Name="IncludeGpuCheckBox" Content="Include GPU readings" IsChecked="True" Foreground="{StaticResource MutedBrush}" Margin="0,16,0,8"/>
-                                    <TextBlock x:Name="HardwareStatusText" Text="Monitoring off · No readings yet" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Media -->
-                            <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource DeviceCard}" Padding="16">
-                                <StackPanel x:Name="MediaControls">
-                                    <Grid Margin="0,0,0,10">
-                                        <TextBlock Text="Now playing" FontSize="20" FontWeight="SemiBold"/>
-                                        <Button Content="↻" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="MediaRefresh_Click" ToolTip="Refresh current track"/>
-                                    </Grid>
-
-                                    <TextBlock x:Name="MediaTrackText" Text="No track retrieved" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                                    <TextBlock x:Name="MediaStatusText" Text="Refresh to read the active player" Foreground="{StaticResource MutedBrush}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,4,0,10"/>
-
-                                    <UniformGrid Columns="3">
-                                        <Button Content="Previous" Tag="previous" Click="MediaAction_Click"/>
-                                        <Button x:Name="MediaPlayButton" Content="Play / Pause" Tag="play-pause" Click="MediaAction_Click" Background="{StaticResource OpenBenchSurfaceBrush}" Foreground="{StaticResource OpenBenchTintBrush}"/>
-                                        <Button Content="Next" Tag="next" Click="MediaAction_Click"/>
-                                    </UniformGrid>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
+                                <UniformGrid Grid.Row="2" Columns="3">
+                                    <Button Content="Previous" Tag="previous" Click="MediaAction_Click"/>
+                                    <Button x:Name="MediaPlayButton" Content="Play / Pause" Tag="play-pause" Click="MediaAction_Click" Background="{StaticResource OpenBenchSurfaceBrush}" Foreground="{StaticResource OpenBenchTintBrush}"/>
+                                    <Button Content="Next" Tag="next" Click="MediaAction_Click"/>
+                                </UniformGrid>
+                            </Grid>
+                        </Border>
                     </Grid>
 
                     <!-- Command feedback -->
@@ -348,7 +366,7 @@
             </ScrollViewer>
 
             <!-- TV remote -->
-            <ScrollViewer x:Name="TvRemoteHost" Grid.Row="2" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed"/>
+            <ContentControl x:Name="TvRemoteHost" Grid.Row="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
 
             <!-- Settings -->
             <ContentControl x:Name="SettingsHost" Grid.Row="2" Visibility="Collapsed"/>

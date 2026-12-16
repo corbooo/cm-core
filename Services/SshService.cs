@@ -15,6 +15,8 @@ public class SshService
 
         startInfo.RedirectStandardInput = standardInput != null;
         startInfo.RedirectStandardOutput = true;
+        startInfo.StandardOutputEncoding = Encoding.UTF8;
+        startInfo.StandardErrorEncoding = Encoding.UTF8;
 
         if (standardInput != null) { startInfo.StandardInputEncoding = new UTF8Encoding(false); }
 

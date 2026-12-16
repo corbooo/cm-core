@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Media;
 using CMCore.Services;
 
 namespace CMCore;
@@ -36,7 +37,12 @@ public partial class MainWindow
         finally
         {
             _deskflowBusy = false;
-            DeskflowButton.Content = _deskflowService.HasSession ? "Stop Deskflow" : "Start Deskflow";
+
+            bool active = _deskflowService.HasSession;
+
+            DeskflowButton.Content = active ? "Stop Deskflow" : "Start Deskflow";
+            DeskflowButton.Background = (Brush)FindResource(active ? "PowerDownBrush" : "ButtonBrush");
+            DeskflowButton.Foreground = (Brush)FindResource(active ? "PowerDownTextBrush" : "TextBrush");
             DeskflowButton.IsEnabled = true;
 
             UpdatePowerButtons();
