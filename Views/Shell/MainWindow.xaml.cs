@@ -14,6 +14,7 @@ public partial class MainWindow : Window
     private TvRemoteView? _tvRemoteView;
     private bool? _openBenchOnline;
     private int _openBenchGeneration;
+    private bool _tvCommandBusy;
 
     private readonly SshService _sshService = new();
     private readonly WakeOnLanService _wakeService = new();
@@ -114,6 +115,35 @@ public partial class MainWindow : Window
         UpdatePowerButtons();
     }
 
+    private async Task RunDashboardTvAsync(Func<Task<string>> action, int refreshDelay = 0)
+    {
+        if (_tvCommandBusy || _appLifetime.IsCancellationRequested) return;
+
+        _tvCommandBusy = true;
+        TvKeysPanel.IsEnabled = false;
+
+        try
+        {
+            TvStatusText.Text = "Sending command...";
+            TvStatusText.Foreground = Brushes.Gray;
+
+            TvStatusText.Text = await action();
+            TvStatusText.Foreground = Brushes.LightGreen;
+        }
+        catch (Exception ex)
+        {
+            TvStatusText.Text = ex.Message;
+            TvStatusText.Foreground = Brushes.OrangeRed;
+        }
+        finally
+        {
+            _tvCommandBusy = false;
+            TvKeysPanel.IsEnabled = true;
+        }
+
+        if (refreshDelay > 0) await RefreshAfterPowerAsync(true, refreshDelay);
+    }
+
     private void UpdatePowerButtons()
     {
         bool online = _openBenchOnline == true;
@@ -160,7 +190,7 @@ public partial class MainWindow : Window
 
     private async void OpenTvRemote_Click(object sender, RoutedEventArgs e)
     {
-        if (TvRemoteHost.Visibility == Visibility.Visible || !TvKeysPanel.IsEnabled || !TvWakeButton.IsEnabled) return;
+        if (TvRemoteHost.Visibility == Visibility.Visible || _tvCommandBusy) return;
         _tvRemoteView ??= new TvRemoteView(_tvService);
         TvRemoteHost.Content = _tvRemoteView;
         ShowScreen(TvRemoteHost, TvNav);
@@ -263,57 +293,35 @@ public partial class MainWindow : Window
 
     private async void TvWake_Click(object sender, RoutedEventArgs e)
     {
-        TvWakeButton.IsEnabled = false;
-        try
+        await RunDashboardTvAsync(async () =>
         {
-            TvStatusText.Text = "Sending wake request...";
-            TvStatusText.Foreground = Brushes.Goldenrod;
             await _tvService.WakeAsync();
-            TvStatusText.Text = "Wake requested";
-        }
-        catch (Exception ex)
-        {
-            TvStatusText.Text = ex.Message;
-            TvStatusText.Foreground = Brushes.OrangeRed;
-        }
-        finally { TvWakeButton.IsEnabled = true; }
-        await RefreshAfterPowerAsync(true, 4);
+            return "Wake requested.";
+        }, refreshDelay: 4);
     }
 
     private async void TvKey_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button button || button.Tag is not string key) return;
-        TvKeysPanel.IsEnabled = false;
-        try
+
+        await RunDashboardTvAsync(async () =>
         {
-            TvStatusText.Text = "Sending command...";
-            TvStatusText.Foreground = Brushes.Gray;
             if (key == "KEY_VOLUP" || key == "KEY_VOLDOWN")
             {
-                var (volume, _) = await _tvService.ChangeVolumeAsync(key == "KEY_VOLUP" ? 1 : -1, true, ConfirmVolume);
+                var (volume, cancelled) = await _tvService.ChangeVolumeAsync(key == "KEY_VOLUP" ? 1 : -1, true, ConfirmVolume);
 
-                TvStatusText.Text = $"Volume: {volume}";
-                TvStatusText.Foreground = Brushes.LightGreen;
-
-                return;
+                return cancelled ? "Volume change cancelled." : $"Volume: {volume}";
             }
+
             await _tvService.SendKeyAsync(key);
-            TvStatusText.Text = "Command sent";
-            TvStatusText.Foreground = Brushes.LightGreen;
-        }
-        catch (Exception ex)
-        {
-            TvStatusText.Text = ex.Message;
-            TvStatusText.Foreground = Brushes.OrangeRed;
-        }
-        finally { TvKeysPanel.IsEnabled = true; }
-        if (key == "KEY_POWER") await RefreshAfterPowerAsync(true, 3);
+
+            return "Command sent.";
+        }, refreshDelay: key == "KEY_POWER" ? 3 : 0);
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        if (_tvRemoteView?.IsBusy == true || SettingsHost.Visibility == Visibility.Visible || _linuxPowerBusy || _deskflowBusy || !TvKeysPanel.IsEnabled || !TvWakeButton.IsEnabled) { return; }
-
+        if (_tvRemoteView?.IsBusy == true || SettingsHost.Visibility == Visibility.Visible || _linuxPowerBusy || _deskflowBusy || _tvCommandBusy) return;
         SettingsHost.Content ??= new SettingsView(new DiagnosticsService(_sshService, _tvService));
         ShowScreen(SettingsHost, SettingsNav);
     }
@@ -436,8 +444,8 @@ public partial class MainWindow : Window
             CoreDialog.Notice(this, "Diagnostics Running", "Wait for diagnostics to finish before exiting CM Core.");
             return;
         }
-        
-        if (_tvRemoteView?.IsBusy == true || !TvKeysPanel.IsEnabled || !TvWakeButton.IsEnabled || _linuxPowerBusy || _deskflowBusy)
+    
+        if (_tvRemoteView?.IsBusy == true || _tvCommandBusy || _linuxPowerBusy || _deskflowBusy)
         {
             e.Cancel = true;
             return;
