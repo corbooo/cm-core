@@ -12,6 +12,7 @@ namespace CMCore;
 public partial class MainWindow : Window
 {
     private TvRemoteView? _tvRemoteView;
+    private bool? _openBenchOnline;
 
     private readonly SshService _sshService = new();
     private readonly WakeOnLanService _wakeService = new();
@@ -30,6 +31,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         InitializeOpenBench();
+        UpdatePowerButtons();
 
         _desktopService.SessionChanged += active =>
         {
@@ -73,7 +75,7 @@ public partial class MainWindow : Window
             StatusText.Text = "Online";
             StatusText.Foreground = Brushes.LightGreen;
             UptimeText.Text = $"Uptime: {uptime}";
-            SetPowerButtons(true);
+            SetOpenBenchAvailability(true);
         }
         catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
         catch (Exception ex)
@@ -82,19 +84,34 @@ public partial class MainWindow : Window
             StatusText.Text = "Unavailable";
             StatusText.Foreground = Brushes.OrangeRed;
             UptimeText.Text = "Uptime: Unknown";
-            SetPowerButtons(false);
+            SetOpenBenchAvailability(false);
             if (manual) OutputText.Text = ex.Message;
         }
         finally { _linuxStatusChecking = false; }
     }
 
-    private void SetPowerButtons(bool online)
+    private void SetOpenBenchAvailability(bool? online)
     {
-        WakeButton.IsEnabled = !online;
-        RestartButton.IsEnabled = online;
-        ShutdownButton.IsEnabled = online;
-        MirrorButton.IsEnabled = online && !_desktopSessionActive;
-        ExtendButton.IsEnabled = online && !_desktopSessionActive;
+        _openBenchOnline = online;
+        UpdatePowerButtons();
+    }
+
+    private void UpdatePowerButtons()
+    {
+        bool online = _openBenchOnline == true;
+        bool unavailable = _openBenchOnline == false;
+
+        bool deskflowActive = _deskflowBusy || _deskflowService?.HasSession == true;
+
+        bool canChangePower = !_linuxPowerBusy && !_desktopSessionActive && !deskflowActive;
+
+        WakeButton.IsEnabled = unavailable && !_linuxPowerBusy;
+
+        RestartButton.IsEnabled = online && canChangePower;
+        ShutdownButton.IsEnabled = online && canChangePower;
+
+        MirrorButton.IsEnabled = online && !_linuxPowerBusy && !_desktopSessionActive;
+        ExtendButton.IsEnabled = online && !_linuxPowerBusy && !_desktopSessionActive;
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e) { SystemCommands.MinimizeWindow(this); }
@@ -290,6 +307,8 @@ public partial class MainWindow : Window
 
         _linuxPowerBusy = true;
         ControlsPanel.IsEnabled = false;
+
+        UpdatePowerButtons();
         try
         {
             OutputText.Text = "Sending power command...";
@@ -302,7 +321,7 @@ public partial class MainWindow : Window
             StatusText.Text = "Status unknown";
             StatusText.Foreground = Brushes.Gray;
             UptimeText.Text = "Uptime: Unknown";
-            SetPowerButtons(false);
+            SetOpenBenchAvailability(null);
             _linuxPowerBusy = false;
             ControlsPanel.IsEnabled = true;
         }
@@ -314,9 +333,13 @@ public partial class MainWindow : Window
         if (_linuxPowerBusy) return;
         _linuxPowerBusy = true;
         ControlsPanel.IsEnabled = false;
+
+        UpdatePowerButtons();
         try
         {
             await _wakeService.WakeAsync(AppSettings.Current.MacAddress, AppSettings.Current.BroadcastAddress);
+            SetOpenBenchAvailability(null);
+
             StatusText.Text = "Wake requested";
             StatusText.Foreground = Brushes.Goldenrod;
             OutputText.Text = "Magic packet sent.";
@@ -329,9 +352,10 @@ public partial class MainWindow : Window
     private async Task ConnectDesktopAsync(bool extend)
     {
         if (_desktopSessionActive || _linuxPowerBusy) return;
+
         _desktopSessionActive = true;
-        MirrorButton.IsEnabled = false;
-        ExtendButton.IsEnabled = false;
+        UpdatePowerButtons();
+
         try
         {
             OutputText.Text = "Opening Remote Desktop...";
@@ -343,6 +367,8 @@ public partial class MainWindow : Window
         finally
         {
             _desktopSessionActive = false;
+            UpdatePowerButtons();
+
             await RefreshStatusAsync();
         }
     }

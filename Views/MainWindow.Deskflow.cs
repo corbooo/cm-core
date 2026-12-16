@@ -13,13 +13,9 @@ public partial class MainWindow
     {
         if (_deskflowBusy || _linuxPowerBusy || _appLifetime.IsCancellationRequested) return;
 
-        if (_deskflowService == null)
-        {
-            _deskflowService = new DeskflowService(_sshService);
-        }
+        if (_deskflowService == null) { _deskflowService = new DeskflowService(_sshService); }
 
-        _deskflowBusy = true;
-        DeskflowButton.IsEnabled = false;
+        UpdatePowerButtons();
 
         try
         {
@@ -42,6 +38,8 @@ public partial class MainWindow
             _deskflowBusy = false;
             DeskflowButton.Content = _deskflowService.HasSession ? "Stop Deskflow" : "Start Deskflow";
             DeskflowButton.IsEnabled = true;
+
+            UpdatePowerButtons();
         }
     }
 }
