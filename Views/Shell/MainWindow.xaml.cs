@@ -125,6 +125,8 @@ public partial class MainWindow : Window
         await Task.WhenAll(RefreshStatusAsync(), RefreshTvStatusAsync());
     }
 
+    private async void RefreshDashboard_Click(object sender, RoutedEventArgs e) { await Task.WhenAll(RefreshStatusAsync(true), RefreshTvStatusAsync()); }
+
     private async void ShowOpenBench_Click(object sender, RoutedEventArgs e)
     {
         if (_tvRemoteView?.IsBusy == true || OpenBenchHost.Visibility == Visibility.Visible) return;
@@ -150,7 +152,7 @@ public partial class MainWindow : Window
         foreach (Button button in new[] { DashboardNav, OpenBenchNav, TvNav })
         {
             bool selected = button == navigation;
-            button.Background = selected ? new SolidColorBrush(Color.FromRgb(32, 59, 62)) : (Brush)FindResource("SurfaceBrush");
+            button.Background = (Brush)FindResource(selected ? "SelectedNavBrush" : "SurfaceBrush");
             button.Foreground = (Brush)FindResource(selected ? "AccentBrush" : "MutedBrush");
         }
 

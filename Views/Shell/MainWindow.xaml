@@ -55,108 +55,160 @@
 
             <!-- Navigation -->
             <UniformGrid Grid.Row="1" Columns="3" Margin="12,6,12,4">
-                <Button x:Name="DashboardNav" Content="Dashboard" Style="{StaticResource NavButton}" Background="#203B3E" Foreground="{StaticResource AccentBrush}" Click="ShowDashboard_Click"/>
+                <Button x:Name="DashboardNav" Content="Dashboard" Style="{StaticResource NavButton}" Background="{StaticResource SelectedNavBrush}" Foreground="{StaticResource AccentBrush}" Click="ShowDashboard_Click"/>
                 <Button x:Name="OpenBenchNav" Content="OpenBench" Style="{StaticResource NavButton}" Click="ShowOpenBench_Click"/>
                 <Button x:Name="TvNav" Content="TV Remote" Style="{StaticResource NavButton}" Click="OpenTvRemote_Click"/>
             </UniformGrid>
 
             <!-- Dashboard -->
-            <Grid x:Name="DashboardView" Grid.Row="2" Margin="12,6,12,4">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="10"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
+            <ScrollViewer x:Name="DashboardView" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="20,12,20,12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-                <!-- OpenBench -->
-                <Border Style="{StaticResource DeviceCard}" Padding="12">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
+                    <!-- Workspace header -->
+                    <Border Background="{StaticResource WorkspaceBrush}" BorderBrush="#275052" BorderThickness="1" CornerRadius="22" Padding="24,20">
                         <StackPanel>
-                            <Grid>
-                                <TextBlock Text="OpenBench" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                <Button Content="↻" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="Refresh_Click" ToolTip="Refresh OpenBench" AutomationProperties.Name="Refresh OpenBench" IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}"/>
-                            </Grid>
-
-                            <Border Style="{StaticResource StatusPill}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="6" Height="6" Fill="{Binding Foreground, ElementName=StatusText}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                    <TextBlock x:Name="StatusText" Text="Checking..." Foreground="Gray" FontSize="11" FontWeight="Medium"/>
-                                </StackPanel>
-                            </Border>
-
-                            <TextBlock x:Name="UptimeText" Text="Uptime: Unknown" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,0,8"/>
-
-                            <StackPanel x:Name="ControlsPanel">
-                                <UniformGrid Columns="2">
-                                    <Button x:Name="WakeButton" Content="Wake" Click="Wake_Click"/>
-                                    <Button x:Name="ShutdownButton" Content="Shutdown" Click="Shutdown_Click" IsEnabled="False"/>
-                                </UniformGrid>
-
-                                <Button x:Name="MirrorButton" Content="Mirror Desktop" Style="{StaticResource CompactAccent}" Click="Mirror_Click" IsEnabled="False"/>
-                            </StackPanel>
-
-                            <Button x:Name="DisconnectButton" Content="Disconnect" Click="Disconnect_Click" IsEnabled="False" Visibility="Collapsed"/>
-                            <Button Content="Open controls  ›" Style="{StaticResource LinkButton}" Click="ShowOpenBench_Click"/>
+                            <TextBlock Text="YOUR WORKSPACE" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" FontSize="12"/>
+                            <TextBlock Text="Control central." FontSize="34" FontWeight="Bold" Margin="0,5,0,5"/>
+                            <TextBlock Text="Manage OpenBench and your Samsung TV." Foreground="{StaticResource MutedBrush}" FontSize="14"/>
                         </StackPanel>
+                    </Border>
 
-                        <Border Grid.Row="2" Style="{StaticResource FeedbackPanel}">
-                            <TextBlock x:Name="OutputText" Text="Ready" Foreground="{StaticResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                    <!-- Dashboard heading -->
+                    <Grid Grid.Row="1" Margin="2,18,2,10">
+                        <TextBlock Text="Your devices" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <Button Content="↻  Refresh" Click="RefreshDashboard_Click" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" Padding="16,8"/>
+                    </Grid>
+
+                    <!-- Device cards -->
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- OpenBench card -->
+                        <Border Style="{StaticResource DeviceCard}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Device header -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Style="{StaticResource DeviceIcon}" Background="{StaticResource OpenBenchSurfaceBrush}">
+                                        <Path Data="M3,3 L21,3 L21,21 L3,21 Z M3,9 L21,9 M3,15 L21,15 M6,6 L8,6 M6,12 L8,12 M6,18 L8,18" Stroke="{StaticResource OpenBenchTintBrush}" StrokeThickness="1.8" StrokeLineJoin="Round" Stretch="Uniform"/>
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                                        <TextBlock Text="OpenBench" FontSize="22" FontWeight="Bold"/>
+                                        <TextBlock Text="Ubuntu · Media &amp; tools" Foreground="{StaticResource MutedBrush}" FontSize="13"/>
+                                        <TextBlock x:Name="StatusText" Text="Checking..." Foreground="Gray" FontSize="13" Margin="0,4,0,0"/>
+                                        <TextBlock x:Name="UptimeText" Text="Uptime: Unknown" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                    </StackPanel>
+
+                                    <Button Grid.Column="2" Content="↻" Style="{StaticResource SmallRefreshButton}" Click="Refresh_Click" ToolTip="Refresh OpenBench" AutomationProperties.Name="Refresh OpenBench" IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}"/>
+                                </Grid>
+
+                                <!-- Quick controls -->
+                                <StackPanel Grid.Row="1" Margin="0,18,0,0">
+
+                                    <StackPanel x:Name="ControlsPanel">
+                                        <UniformGrid Columns="2">
+                                            <Button x:Name="WakeButton" Content="Wake" Style="{StaticResource WakeAction}" Click="Wake_Click"/>
+                                            <Button x:Name="ShutdownButton" Content="Shutdown" Style="{StaticResource PowerDownAction}" Click="Shutdown_Click" IsEnabled="False"/>
+                                        </UniformGrid>
+
+                                        <Button x:Name="MirrorButton" Content="Mirror Desktop" Style="{StaticResource CoreButton}" Click="Mirror_Click" IsEnabled="False"/>
+                                    </StackPanel>
+
+                                    <Button x:Name="DisconnectButton" Content="Disconnect" Click="Disconnect_Click" IsEnabled="False" Visibility="Collapsed"/>
+                                </StackPanel>
+
+                                <!-- Command feedback -->
+                                <Border Grid.Row="3" Style="{StaticResource FeedbackPanel}" Margin="3,14,3,8">
+                                    <TextBlock x:Name="OutputText" Text="Ready" Foreground="{StaticResource MutedBrush}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                </Border>
+
+                                <!-- Device navigation -->
+                                <Button Grid.Row="4" Content="Open controls   ›" Style="{StaticResource OpenBenchAction}" Click="ShowOpenBench_Click"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Samsung TV card -->
+                        <Border Grid.Column="2" Style="{StaticResource DeviceCard}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Device header -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Style="{StaticResource DeviceIcon}" Background="{StaticResource TvSurfaceBrush}">
+                                        <Path Data="M2,5 L22,5 L22,19 L2,19 Z M8,22 L16,22 M12,19 L12,22" Stroke="{StaticResource TvTintBrush}" StrokeThickness="1.8" StrokeLineJoin="Round" Stretch="Uniform"/>
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                                        <TextBlock Text="Samsung TV" FontSize="22" FontWeight="Bold"/>
+                                        <TextBlock Text="Entertainment" Foreground="{StaticResource MutedBrush}" FontSize="13"/>
+                                        <TextBlock x:Name="TvAvailabilityText" Text="Checking..." Foreground="Gray" FontSize="13" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Local network" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                                    </StackPanel>
+
+                                    <Button Grid.Column="2" x:Name="TvRefreshButton" Content="↻" Style="{StaticResource SmallRefreshButton}" Click="TvRefresh_Click" ToolTip="Refresh TV" AutomationProperties.Name="Refresh TV"/>
+                                </Grid>
+
+                                <!-- Quick controls -->
+                                <StackPanel Grid.Row="1" x:Name="TvKeysPanel" Margin="0,18,0,0">
+                                    <UniformGrid Columns="2">
+                                        <Button x:Name="TvWakeButton" Content="Power On" Style="{StaticResource WakeAction}" Click="TvWake_Click"/>
+                                        <Button Content="Power Toggle" Style="{StaticResource PowerDownAction}" Tag="KEY_POWER" Click="TvKey_Click"/>
+                                    </UniformGrid>
+
+                                    <UniformGrid Columns="3">
+                                        <Button Content="Vol −" Tag="KEY_VOLDOWN" Click="TvKey_Click"/>
+                                        <Button Content="Mute" Tag="KEY_MUTE" Click="TvKey_Click"/>
+                                        <Button Content="Vol +" Tag="KEY_VOLUP" Click="TvKey_Click"/>
+                                    </UniformGrid>
+                                </StackPanel>
+
+                                <!-- Command feedback -->
+                                <Border Grid.Row="3" Style="{StaticResource FeedbackPanel}" Margin="3,14,3,8">
+                                    <TextBlock x:Name="TvStatusText" Text="Ready" Foreground="{StaticResource MutedBrush}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                </Border>
+
+                                <!-- Device navigation -->
+                                <Button Grid.Row="4" Content="Open remote   ›" Style="{StaticResource TvAction}" Click="OpenTvRemote_Click"/>
+                            </Grid>
                         </Border>
                     </Grid>
-                </Border>
-
-                <!-- Samsung TV -->
-                <Border Grid.Column="2" Style="{StaticResource DeviceCard}" Padding="12">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <StackPanel>
-                            <Grid>
-                                <TextBlock Text="Samsung TV" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                <Button x:Name="TvRefreshButton" Content="↻" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="TvRefresh_Click" ToolTip="Refresh TV" AutomationProperties.Name="Refresh TV"/>
-                            </Grid>
-
-                            <Border Style="{StaticResource StatusPill}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="6" Height="6" Fill="{Binding Foreground, ElementName=TvAvailabilityText}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                    <TextBlock x:Name="TvAvailabilityText" Text="Checking..." Foreground="Gray" FontSize="11" FontWeight="Medium"/>
-                                </StackPanel>
-                            </Border>
-
-                            <TextBlock Text="Local network" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,0,0,8"/>
-
-                            <StackPanel x:Name="TvKeysPanel">
-                                <UniformGrid Columns="2">
-                                    <Button x:Name="TvWakeButton" Content="Power On" Click="TvWake_Click"/>
-                                    <Button Content="Power Toggle" Tag="KEY_POWER" Click="TvKey_Click" ToolTip="Power toggle — use when TV is on"/>
-                                </UniformGrid>
-
-                                <UniformGrid Columns="3">
-                                    <Button Content="Vol −" Tag="KEY_VOLDOWN" Click="TvKey_Click"/>
-                                    <Button Content="Mute" Tag="KEY_MUTE" Click="TvKey_Click"/>
-                                    <Button Content="Vol +" Tag="KEY_VOLUP" Click="TvKey_Click"/>
-                                </UniformGrid>
-                            </StackPanel>
-
-                            <Button Content="Open remote  ›" Style="{StaticResource LinkButton}" Click="OpenTvRemote_Click"/>
-                        </StackPanel>
-
-                        <Border Grid.Row="2" Style="{StaticResource FeedbackPanel}">
-                            <TextBlock x:Name="TvStatusText" Text="Ready" Foreground="{StaticResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                        </Border>
-                    </Grid>
-                </Border>
-            </Grid>
+                </Grid>
+            </ScrollViewer>
 
             <!-- OpenBench -->
             <Grid x:Name="OpenBenchHost" Grid.Row="2" Margin="12,6,12,4" Visibility="Collapsed">

@@ -104,6 +104,42 @@
         <Setter Property="FontSize" Value="13"/>
     </Style>
 
+    <!-- Power on -->
+    <Style x:Key="WakeAction" TargetType="Button" BasedOn="{StaticResource CoreButton}">
+        <Setter Property="Background" Value="{StaticResource WakeBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <!-- Power off -->
+    <Style x:Key="PowerDownAction" TargetType="Button" BasedOn="{StaticResource CoreButton}">
+        <Setter Property="Background" Value="{StaticResource PowerDownBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource PowerDownTextBrush}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <!-- OpenBench navigation -->
+    <Style x:Key="OpenBenchAction" TargetType="Button" BasedOn="{StaticResource CoreButton}">
+        <Setter Property="Background" Value="{StaticResource OpenBenchSurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource OpenBenchTintBrush}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <!-- TV navigation -->
+    <Style x:Key="TvAction" TargetType="Button" BasedOn="{StaticResource CoreButton}">
+        <Setter Property="Background" Value="{StaticResource TvSurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource TvTintBrush}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <!-- Device icon container -->
+    <Style x:Key="DeviceIcon" TargetType="Border">
+        <Setter Property="Width" Value="56"/>
+        <Setter Property="Height" Value="56"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="Padding" Value="14"/>
+    </Style>
+
     <!-- Lightweight navigation action -->
     <Style x:Key="LinkButton" TargetType="Button" BasedOn="{StaticResource CoreButton}">
         <Setter Property="Background" Value="Transparent"/>
