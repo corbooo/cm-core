@@ -49,10 +49,7 @@ public partial class MainWindow
             StatusText.Foreground = Brushes.Goldenrod;
             OutputText.Text = "Magic packet sent.";
         }
-        catch (Exception ex)
-        {
-            OutputText.Text = $"Wake request failed: {ex.Message}";
-        }
+        catch (Exception ex) { OutputText.Text = $"Wake request failed: {ex.Message}"; }
         finally { EndPowerTransition(); }
 
         await RefreshAfterPowerAsync(false, 12);

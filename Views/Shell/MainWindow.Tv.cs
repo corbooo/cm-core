@@ -90,8 +90,5 @@ public partial class MainWindow
         }, refreshDelay: key == "KEY_POWER" ? 3 : 0);
     }
 
-    private bool ConfirmVolume(int current, int desired)
-    {
-        return CoreDialog.Confirm(this, "High Volume Warning", $"Increase TV volume from {current} to {desired}?\n\nThis may be excessively loud.");
-    }
+    private bool ConfirmVolume(int current, int desired) { return CoreDialog.Confirm(this, "High Volume Warning", $"Increase TV volume from {current} to {desired}?\n\nThis may be excessively loud."); }
 }

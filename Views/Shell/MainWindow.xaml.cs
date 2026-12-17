@@ -187,9 +187,7 @@ public partial class MainWindow : Window
             Brush tint = (Brush)FindResource(tintKey);
 
             button.Background = (Brush)FindResource(selected ? backgroundKey : "SurfaceBrush");
-            button.Foreground = selected || button == OpenBenchNav || button == TvNav
-                ? tint
-                : (Brush)FindResource("MutedBrush");
+            button.Foreground = selected || button == OpenBenchNav || button == TvNav ? tint : (Brush)FindResource("MutedBrush");
 
             button.BorderBrush = selected ? tint : Brushes.Transparent;
         }
