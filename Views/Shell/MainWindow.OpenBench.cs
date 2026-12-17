@@ -110,18 +110,6 @@ public partial class MainWindow
         catch (Exception ex) { OutputText.Text = $"SSH terminal: {ex.Message}"; }
     }
 
-    private async Task RefreshAfterPowerAsync(bool tv, int delaySeconds)
-    {
-        try
-        {
-            await Task.Delay(TimeSpan.FromSeconds(delaySeconds), _appLifetime.Token);
-            if (_appLifetime.IsCancellationRequested) return;
-            if (tv) await RefreshTvStatusAsync();
-            else await RefreshStatusAsync();
-        }
-        catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
-    }
-
     private static string Temperature(double? value) => value is double temp ? $"{temp:0}°C" : "—°C";
 
     private void UpdateHardwareStatus()

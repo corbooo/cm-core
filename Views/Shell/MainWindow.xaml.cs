@@ -4,7 +4,6 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-using CMCore.Models;
 using CMCore.Services;
 
 namespace CMCore;
@@ -115,35 +114,6 @@ public partial class MainWindow : Window
         UpdatePowerButtons();
     }
 
-    private async Task RunDashboardTvAsync(Func<Task<string>> action, int refreshDelay = 0)
-    {
-        if (_tvCommandBusy || _appLifetime.IsCancellationRequested) return;
-
-        _tvCommandBusy = true;
-        TvKeysPanel.IsEnabled = false;
-
-        try
-        {
-            TvStatusText.Text = "Sending command...";
-            TvStatusText.Foreground = Brushes.Gray;
-
-            TvStatusText.Text = await action();
-            TvStatusText.Foreground = Brushes.LightGreen;
-        }
-        catch (Exception ex)
-        {
-            TvStatusText.Text = ex.Message;
-            TvStatusText.Foreground = Brushes.OrangeRed;
-        }
-        finally
-        {
-            _tvCommandBusy = false;
-            TvKeysPanel.IsEnabled = true;
-        }
-
-        if (refreshDelay > 0) await RefreshAfterPowerAsync(true, refreshDelay);
-    }
-
     private void UpdatePowerButtons()
     {
         bool online = _openBenchOnline == true;
@@ -252,9 +222,19 @@ public partial class MainWindow : Window
         _tvStatusTimer.Start();
     }
 
+    private async Task RefreshAfterPowerAsync(bool tv, int delaySeconds)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(delaySeconds), _appLifetime.Token);
+            if (_appLifetime.IsCancellationRequested) return;
+            if (tv) await RefreshTvStatusAsync();
+            else await RefreshStatusAsync();
+        }
+        catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
+    }
+
     private async void Refresh_Click(object sender, RoutedEventArgs e) { await RefreshStatusAsync(true); }
-    private async void Restart_Click(object sender, RoutedEventArgs e) { await PowerActionAsync("reboot", "restart"); }
-    private async void Shutdown_Click(object sender, RoutedEventArgs e) { await PowerActionAsync("poweroff", "shut down"); }
     private async void Mirror_Click(object sender, RoutedEventArgs e) { await ConnectDesktopAsync(false); }
     private async void Extend_Click(object sender, RoutedEventArgs e) { await ConnectDesktopAsync(true); }
 
@@ -264,140 +244,11 @@ public partial class MainWindow : Window
         catch (Exception ex) { OutputText.Text = $"Error: {ex.Message}"; }
     }
 
-    private async void TvRefresh_Click(object sender, RoutedEventArgs e) { await RefreshTvStatusAsync(); }
-
-    private async Task RefreshTvStatusAsync()
-    {
-        if (_tvStatusChecking || _appLifetime.IsCancellationRequested) return;
-        _tvStatusChecking = true;
-        TvRefreshButton.IsEnabled = false;
-        try
-        {
-            bool reachable = await _tvService.IsReachableAsync(_appLifetime.Token);
-            if (_appLifetime.IsCancellationRequested) return;
-            TvAvailabilityText.Text = reachable ? "Control available" : "Control unavailable";
-            TvAvailabilityText.Foreground = reachable ? Brushes.LightGreen : Brushes.OrangeRed;
-        }
-        catch (Exception)
-        {
-            if (_appLifetime.IsCancellationRequested) return;
-            TvAvailabilityText.Text = "Status unknown";
-            TvAvailabilityText.Foreground = Brushes.Gray;
-        }
-        finally
-        {
-            _tvStatusChecking = false;
-            if (!_appLifetime.IsCancellationRequested) TvRefreshButton.IsEnabled = true;
-        }
-    }
-
-    private async void TvWake_Click(object sender, RoutedEventArgs e)
-    {
-        await RunDashboardTvAsync(async () =>
-        {
-            await _tvService.WakeAsync();
-            return "Wake requested.";
-        }, refreshDelay: 4);
-    }
-
-    private async void TvKey_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button button || button.Tag is not string key) return;
-
-        await RunDashboardTvAsync(async () =>
-        {
-            if (key == "KEY_VOLUP" || key == "KEY_VOLDOWN")
-            {
-                var (volume, cancelled) = await _tvService.ChangeVolumeAsync(key == "KEY_VOLUP" ? 1 : -1, true, ConfirmVolume);
-
-                return cancelled ? "Volume change cancelled." : $"Volume: {volume}";
-            }
-
-            await _tvService.SendKeyAsync(key);
-
-            return "Command sent.";
-        }, refreshDelay: key == "KEY_POWER" ? 3 : 0);
-    }
-
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
         if (_tvRemoteView?.IsBusy == true || SettingsHost.Visibility == Visibility.Visible || _linuxPowerBusy || _deskflowBusy || _tvCommandBusy) return;
         SettingsHost.Content ??= new SettingsView(new DiagnosticsService(_sshService, _tvService));
         ShowScreen(SettingsHost, SettingsNav);
-    }
-
-    private async Task PowerActionAsync(string command, string action)
-    {
-        if (_linuxPowerBusy) return;
-        if (!CoreDialog.Confirm(this, $"{char.ToUpper(action[0])}{action[1..]} OpenBench", $"Are you sure you want to {action} OpenBench?")) return;
-        if (_deskflowBusy || _deskflowService?.HasSession == true)
-        { 
-            CoreDialog.Notice(this, "Deskflow Active", "Stop Deskflow before restarting or shutting down OpenBench."); 
-            return;
-        }
-        if (_desktopSessionActive) 
-        {
-            CoreDialog.Notice(this, "Remote Desktop Active", "Disconnect Remote Desktop before restarting or shutting down OpenBench.");
-            return;
-        }
-
-        _linuxPowerBusy = true;
-        ControlsPanel.IsEnabled = false;
-
-        StatusText.Text = "Status unknown";
-        StatusText.Foreground = Brushes.Gray;
-        UptimeText.Text = "Uptime: Unknown";
-
-        SetOpenBenchAvailability(null);
-        try
-        {
-            OutputText.Text = "Sending power command...";
-            await _sshService.ExecuteAsync($"sudo -n /usr/bin/systemctl {command}", commandTimeout: TimeSpan.FromSeconds(15));
-            OutputText.Text = "Power command sent.";
-        }
-        catch (Exception ex) { OutputText.Text = $"Power request not confirmed: {ex.Message}"; }
-        finally
-        {
-            StatusText.Text = "Status unknown";
-            StatusText.Foreground = Brushes.Gray;
-            UptimeText.Text = "Uptime: Unknown";
-            SetOpenBenchAvailability(null);
-            _linuxPowerBusy = false;
-            ControlsPanel.IsEnabled = true;
-            UpdatePowerButtons();
-        }
-        await RefreshAfterPowerAsync(false, 12);
-    }
-
-    private async void Wake_Click(object sender, RoutedEventArgs e)
-    {
-        if (_linuxPowerBusy) return;
-        _linuxPowerBusy = true;
-        ControlsPanel.IsEnabled = false;
-
-        UpdatePowerButtons();
-        try
-        {
-            await _wakeService.WakeAsync(AppSettings.Current.MacAddress, AppSettings.Current.BroadcastAddress);
-            SetOpenBenchAvailability(null);
-
-            StatusText.Text = "Wake requested";
-            StatusText.Foreground = Brushes.Goldenrod;
-            OutputText.Text = "Magic packet sent.";
-        }
-        catch (Exception ex) { OutputText.Text = ex.Message; }
-        finally
-        {
-            _linuxPowerBusy = true;
-            ControlsPanel.IsEnabled = false;
-
-            StatusText.Text = "Status unknown";
-            StatusText.Foreground = Brushes.Gray;
-            UptimeText.Text = "Uptime: Unknown";
-
-            SetOpenBenchAvailability(null);
-        }
-        await RefreshAfterPowerAsync(false, 12);
     }
 
     private async Task ConnectDesktopAsync(bool extend)
@@ -429,11 +280,6 @@ public partial class MainWindow : Window
         var dialog = new KeyringWindow { Owner = this };
         if (dialog.ShowDialog() == true) return dialog.TakePassword();
         return null;
-    }
-
-    private bool ConfirmVolume(int current, int desired)
-    {
-        return CoreDialog.Confirm(this, "High Volume Warning", $"Increase TV volume from {current} to {desired}?\n\nThis may be excessively loud.");
     }
 
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
