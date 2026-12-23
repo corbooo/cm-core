@@ -112,10 +112,11 @@ public partial class MainWindow : Window
             CoreDialog.Notice(this, "Diagnostics Running", "Wait for diagnostics to finish before exiting CM Core.");
             return;
         }
-    
+
         if (_tvRemoteView?.IsBusy == true || _tvCommandBusy || _linuxPowerBusy || _deskflowBusy)
         {
             e.Cancel = true;
+            CoreDialog.Notice(this, "Operation in Progress", "Wait for the current operation to finish before exiting CM Core.");
             return;
         }
 

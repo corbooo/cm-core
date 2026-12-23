@@ -31,6 +31,7 @@ public partial class MainWindow
         DeskflowButton.IsEnabled = !_linuxPowerBusy && !_deskflowBusy && (online || deskflowSession);
 
         HardwareRefreshButton.IsEnabled = canAccess && !_hardwareBusy;
+        IncludeGpuCheckBox.IsEnabled = !_hardwareBusy;
         MediaControls.IsEnabled = canAccess && !_mediaBusy;
     }
 

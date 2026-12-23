@@ -28,17 +28,6 @@
         <Setter Property="Margin" Value="0,0,0,12"/>
     </Style>
 
-    <!-- Status pill: neutral background, live foreground from code-behind -->
-    <Style x:Key="StatusPill" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource FeedbackBrush}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Padding" Value="7,3"/>
-        <Setter Property="HorizontalAlignment" Value="Left"/>
-        <Setter Property="Margin" Value="0,4,0,4"/>
-    </Style>
-
     <!-- Command feedback -->
     <Style x:Key="FeedbackPanel" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource FeedbackBrush}"/>

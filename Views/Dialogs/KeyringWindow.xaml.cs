@@ -20,7 +20,8 @@ public partial class KeyringWindow : Window
 
     private void Unlock_Click(object sender, RoutedEventArgs e)
     {
-        if (PasswordInput.SecurePassword.Length == 0) return;
+        using var password = PasswordInput.SecurePassword;
+        if (password.Length == 0) return;
         DialogResult = true;
     }
 }

@@ -66,14 +66,6 @@
         <Setter Property="FontSize" Value="13"/>
     </Style>
 
-    <!-- Compact primary action -->
-    <Style x:Key="CompactAccent" TargetType="Button" BasedOn="{StaticResource AccentButton}">
-        <Setter Property="MinHeight" Value="40"/>
-        <Setter Property="Padding" Value="6,4"/>
-        <Setter Property="Margin" Value="2"/>
-        <Setter Property="FontSize" Value="13"/>
-    </Style>
-
     <!-- Power button content -->
     <DataTemplate x:Key="PowerButtonContent">
         <StackPanel Orientation="Horizontal">
@@ -126,17 +118,6 @@
         <Setter Property="Background" Value="{StaticResource TvSurfaceBrush}"/>
         <Setter Property="Foreground" Value="{StaticResource TvTintBrush}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-    </Style>
-
-    <!-- Lightweight navigation action -->
-    <Style x:Key="LinkButton" TargetType="Button" BasedOn="{StaticResource CoreButton}">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
-        <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
-        <Setter Property="MinHeight" Value="28"/>
-        <Setter Property="Padding" Value="6,4"/>
-        <Setter Property="Margin" Value="2,6,2,2"/>
-        <Setter Property="FontSize" Value="12"/>
     </Style>
 
     <DataTemplate x:Key="RefreshButtonContent">

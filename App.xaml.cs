@@ -18,7 +18,15 @@ public partial class App : Application
             return;
         }
 
-        MainWindow = new MainWindow();
-        MainWindow.Show();
+        try
+        {
+            MainWindow = new MainWindow();
+            MainWindow.Show();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"CM Core could not start.\n\n{ex.Message}", "CM Core Startup", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(-1);
+        }
     }
 }

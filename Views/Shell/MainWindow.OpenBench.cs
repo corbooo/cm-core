@@ -15,7 +15,7 @@ public partial class MainWindow
 
     private OpenBenchService _openBenchService = null!;
     private readonly DispatcherTimer _hardwareTimer = new();
-    private int _hardwareRefreshSeconds = 0;
+    private int _hardwareRefreshSeconds;
     private bool _hardwareBusy, _mediaBusy;
     private DateTime? _hardwareUpdated;
     private double _hardwareDuration;
@@ -26,8 +26,10 @@ public partial class MainWindow
     {
         _openBenchService = new OpenBenchService(_sshService);
 
-        _hardwareTimer.Tick += async (_, _) => await RefreshHardwareAsync();
-
+        _hardwareTimer.Tick += async (_, _) =>
+        {
+            if (_hardwareRefreshSeconds > 0) await RefreshHardwareAsync();
+        };
     }
 
     private async Task RefreshStatusAsync(bool manual = false)
@@ -41,7 +43,7 @@ public partial class MainWindow
         {
             StatusText.Text = "Checking...";
             StatusText.Foreground = Brushes.Gray;
-            OutputText.Text = "";
+            OutputText.Text = "Ready";
         }
 
         try
@@ -127,7 +129,7 @@ public partial class MainWindow
         int generation = _openBenchGeneration;
 
         _hardwareBusy = true;
-        HardwareRefreshButton.IsEnabled = false;
+        UpdatePowerButtons();
         bool includeGpu = IncludeGpuCheckBox.IsChecked == true;
         var watch = Stopwatch.StartNew();
         UpdateHardwareStatus();

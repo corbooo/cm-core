@@ -64,7 +64,7 @@
 
                         <Grid>
                             <TextBlock Text="Volume" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <Button Content="Refresh" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="RefreshVolume_Click" ToolTip="Refresh current volume"/>
+                            <Button Content="Refresh" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="RefreshVolume_Click" ToolTip="Refresh current volume" AutomationProperties.Name="Refresh current volume"/>
                         </Grid>
 
                         <!-- Current volume -->
@@ -200,7 +200,7 @@
 
         <!-- Command feedback -->
         <Border Grid.Row="2" Style="{StaticResource FeedbackPanel}" Margin="0,12,0,0">
-            <TextBlock x:Name="FeedbackText" Text="Ready" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+            <TextBlock x:Name="FeedbackText" Text="Ready" Foreground="{StaticResource MutedBrush}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
         </Border>
     </Grid>
 </UserControl>

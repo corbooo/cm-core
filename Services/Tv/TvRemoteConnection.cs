@@ -77,7 +77,7 @@ internal sealed class TvRemoteConnection
                     }
                 }
 
-                if (string.IsNullOrWhiteSpace(token)) { throw new InvalidOperationException( "TV did not provide a pairing token."); }
+                if (string.IsNullOrWhiteSpace(token)) { throw new InvalidOperationException("TV did not provide a pairing token."); }
 
                 break;
             }

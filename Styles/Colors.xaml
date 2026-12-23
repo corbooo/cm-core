@@ -12,12 +12,10 @@
     <SolidColorBrush x:Key="FeedbackBrush" Color="#151A1E"/>
 
     <!-- Device colors -->
-    <SolidColorBrush x:Key="WindowsTintBrush" Color="#73C8FF"/>
     <SolidColorBrush x:Key="OpenBenchTintBrush" Color="#FFC08A"/>
     <SolidColorBrush x:Key="TvTintBrush" Color="#BDB4FF"/>
 
     <!-- Device backgrounds -->
-    <SolidColorBrush x:Key="WindowsSurfaceBrush" Color="#203341"/>
     <SolidColorBrush x:Key="OpenBenchSurfaceBrush" Color="#392E26"/>
     <SolidColorBrush x:Key="TvSurfaceBrush" Color="#302D42"/>
 

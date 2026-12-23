@@ -40,7 +40,8 @@ coverage/
 .env
 .env.*
 !.env.example
-RemoteDesktop/OpenBench.rdp
+*.rdp
+!RemoteDesktop/OpenBench.example.rdp
 tv-token.txt
 *.pfx
 *.key

@@ -17,7 +17,7 @@ public class RemoteDesktopService
     {
         string rdpPath = Path.Combine(AppContext.BaseDirectory, "RemoteDesktop", "OpenBench.rdp");
 
-        if (!File.Exists(rdpPath)) throw new FileNotFoundException("RDP configuation not found.", rdpPath);
+        if (!File.Exists(rdpPath)) throw new FileNotFoundException("RDP configuration not found. Copy RemoteDesktop/OpenBench.example.rdp to RemoteDesktop/OpenBench.rdp in the project and rebuild.", rdpPath);
 
         await UnlockKeyringAsync(requestPassword);
 
@@ -82,7 +82,7 @@ public class RemoteDesktopService
             "org.freedesktop.Secret.Collection Locked",
             commandTimeout: TimeSpan.FromSeconds(15)
         );
-        
+
         if (status == "b false") return;
         if (status != "b true") throw new Exception("Unknown keyring status.");
 

@@ -10,7 +10,7 @@ internal static class HomeNetwork
 {
     public static string GetSubnetPrefix()
     {
-        if (!IPAddress.TryParse(AppSettings.Current.BroadcastAddress, out var broadcast) || broadcast.AddressFamily != AddressFamily.InterNetwork|| broadcast.GetAddressBytes()[3] != 255)
+        if (!IPAddress.TryParse(AppSettings.Current.BroadcastAddress, out var broadcast) || broadcast.AddressFamily != AddressFamily.InterNetwork || broadcast.GetAddressBytes()[3] != 255)
         {
             throw new InvalidOperationException("Configure a valid IPv4 /24 broadcast address.");
         }

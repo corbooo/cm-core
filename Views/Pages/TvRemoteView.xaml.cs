@@ -1,4 +1,3 @@
-
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -22,11 +21,11 @@ public partial class TvRemoteView : UserControl
 
     public async Task RefreshAsync() { await RunAsync(RefreshVolumeAsync); }
 
-
     private async void Wake_Click(object sender, RoutedEventArgs e)
     {
         await RunAsync(async () =>
         {
+            CurrentVolumeText.Text = "—";
             await _tvService.WakeAsync();
             return "Wake requested.";
         });
@@ -38,9 +37,9 @@ public partial class TvRemoteView : UserControl
 
         await RunAsync(async () =>
         {
-            await _tvService.SendKeyAsync(key);
-
             if (key == "KEY_POWER") CurrentVolumeText.Text = "—";
+
+            await _tvService.SendKeyAsync(key);
             return $"{button.Content} command sent.";
         });
     }
@@ -49,12 +48,13 @@ public partial class TvRemoteView : UserControl
 
     private async Task<string> RefreshVolumeAsync()
     {
+        CurrentVolumeText.Text = "—";
         int volume = await _tvService.GetVolumeAsync();
         UpdateVolume(volume);
         return "Volume synchronized.";
     }
 
-    private async void ApplyVolume_Click( object sender, RoutedEventArgs e)
+    private async void ApplyVolume_Click(object sender, RoutedEventArgs e)
     {
         int desired = (int)VolumeSlider.Value;
         await RunAsync(() => ChangeVolumeAsync(desired, false));
@@ -68,6 +68,7 @@ public partial class TvRemoteView : UserControl
 
     private async Task<string> ChangeVolumeAsync(int value, bool relative)
     {
+        CurrentVolumeText.Text = "—";
         var (volume, cancelled) = await _tvService.ChangeVolumeAsync(value, relative, ConfirmVolume);
 
         UpdateVolume(volume);
@@ -80,8 +81,8 @@ public partial class TvRemoteView : UserControl
         VolumeSlider.Value = volume;
     }
 
-    private bool ConfirmVolume(int current, int desired) { return CoreDialog.Confirm(Window.GetWindow(this)!, "High Volume Warning", $"Increase TV volume from {current} to {desired}?\n\n" + "This may be excessively loud."); }
-    
+    private bool ConfirmVolume(int current, int desired) { return CoreDialog.Confirm(Window.GetWindow(this)!, "High Volume Warning", $"Increase TV volume from {current} to {desired}?\n\nThis may be excessively loud."); }
+
     private async Task RunAsync(Func<Task<string>> action)
     {
         if (_busy) return;

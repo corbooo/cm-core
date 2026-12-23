@@ -5,7 +5,7 @@
         Title="CM Core"
         Icon="/Assets/CMCore.ico"
         Width="1080"
-        Height="720"
+        Height="800"
         MinWidth="960"
         MinHeight="720"
         WindowStartupLocation="CenterScreen"
@@ -49,15 +49,15 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Button Style="{StaticResource TitleButton}" Click="Minimize_Click" ToolTip="Minimize">
+                    <Button Style="{StaticResource TitleButton}" Click="Minimize_Click" ToolTip="Minimize" AutomationProperties.Name="Minimize">
                         <Path Data="{StaticResource MinimizeIcon}" Style="{StaticResource TitleIcon}"/>
                     </Button>
 
-                    <Button Style="{StaticResource TitleButton}" Click="Maximize_Click" ToolTip="Maximize or restore">
+                    <Button Style="{StaticResource TitleButton}" Click="Maximize_Click" ToolTip="Maximize or restore" AutomationProperties.Name="Maximize or restore">
                         <Path Style="{StaticResource WindowSizeIcon}"/>
                     </Button>
 
-                    <Button Style="{StaticResource CloseTitleButton}" Click="Close_Click" ToolTip="Close">
+                    <Button Style="{StaticResource CloseTitleButton}" Click="Close_Click" ToolTip="Close" AutomationProperties.Name="Close">
                         <Path Data="{StaticResource CloseIcon}" Style="{StaticResource TitleIcon}"/>
                     </Button>
                 </StackPanel>
@@ -195,7 +195,7 @@
                                 <!-- Quick controls -->
                                 <StackPanel Grid.Row="1" x:Name="TvKeysPanel" Margin="0,18,0,0">
                                     <UniformGrid Columns="2">
-                                        <Button x:Name="TvWakeButton" Content="Power On" Style="{StaticResource WakeAction}" Click="TvWake_Click"/>
+                                        <Button Content="Power On" Style="{StaticResource WakeAction}" Click="TvWake_Click"/>
                                         <Button Content="Power Toggle" Style="{StaticResource PowerDownAction}" Tag="KEY_POWER" Click="TvKey_Click"/>
                                     </UniformGrid>
 
@@ -244,7 +244,7 @@
 
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Text, ElementName=StatusText}" Foreground="{Binding Foreground, ElementName=StatusText}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                    <Button Content="Refresh" Style="{StaticResource SmallRefreshButton}" Foreground="{StaticResource OpenBenchTintBrush}" Click="Refresh_Click" ToolTip="Refresh OpenBench" IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}"/>
+                                    <Button Content="Refresh" Style="{StaticResource SmallRefreshButton}" Foreground="{StaticResource OpenBenchTintBrush}" Click="Refresh_Click" ToolTip="Refresh OpenBench" AutomationProperties.Name="Refresh OpenBench" IsEnabled="{Binding IsEnabled, ElementName=ControlsPanel}"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -304,7 +304,7 @@
                                 <StackPanel>
                                     <Grid Margin="0,0,0,8">
                                         <TextBlock Text="Hardware" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                        <Button x:Name="HardwareRefreshButton" Content="Refresh" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="HardwareRefresh_Click" ToolTip="Read hardware once"/>
+                                        <Button x:Name="HardwareRefreshButton" Content="Refresh" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="HardwareRefresh_Click" ToolTip="Read hardware once" AutomationProperties.Name="Refresh hardware"/>
                                     </Grid>
 
                                     <Grid Margin="0,4,0,6">
@@ -313,19 +313,19 @@
                                     </Grid>
                                     <ProgressBar x:Name="CpuBar" Style="{StaticResource HardwareBar}"/>
 
-                                    <Grid Margin="0,9,0,6">
+                                    <Grid Margin="0,7,0,6">
                                         <TextBlock Text="GPU" FontWeight="SemiBold"/>
                                         <TextBlock x:Name="GpuText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="13"/>
                                     </Grid>
                                     <ProgressBar x:Name="GpuBar" Style="{StaticResource HardwareBar}"/>
 
-                                    <Grid Margin="0,9,0,6">
+                                    <Grid Margin="0,7,0,6">
                                         <TextBlock Text="Memory" FontWeight="SemiBold"/>
                                         <TextBlock x:Name="MemoryText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="13"/>
                                     </Grid>
                                     <ProgressBar x:Name="MemoryBar" Style="{StaticResource HardwareBar}"/>
 
-                                    <Grid Margin="0,9,0,6">
+                                    <Grid Margin="0,7,0,6">
                                         <TextBlock Text="Storage /" FontWeight="SemiBold"/>
                                         <TextBlock x:Name="StorageText" Text="—" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" FontSize="13"/>
                                     </Grid>
@@ -347,12 +347,12 @@
 
                                     <Grid>
                                         <TextBlock Text="Now playing" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                        <Button Content="Refresh" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="MediaRefresh_Click" ToolTip="Refresh current track"/>
+                                        <Button Content="Refresh" Style="{StaticResource SmallRefreshButton}" HorizontalAlignment="Right" Click="MediaRefresh_Click" ToolTip="Refresh current track" AutomationProperties.Name="Refresh current track"/>
                                     </Grid>
 
                                     <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="4,12">
-                                        <TextBlock x:Name="MediaTrackText" Text="No track retrieved" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
-                                        <TextBlock x:Name="MediaStatusText" Text="Refresh to read the active player" Foreground="{StaticResource MutedBrush}" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="MediaTrackText" Text="No track retrieved" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="56" TextTrimming="CharacterEllipsis" TextAlignment="Center" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                        <TextBlock x:Name="MediaStatusText" Text="Refresh to read the active player" Foreground="{StaticResource MutedBrush}" FontSize="13" TextTrimming="CharacterEllipsis" TextAlignment="Center" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="0,6,0,0"/>
                                     </StackPanel>
 
                                     <UniformGrid Grid.Row="2" Columns="3">

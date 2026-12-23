@@ -82,7 +82,7 @@ internal sealed class TvVolumeControl
         var response = await SendVolumeRequestAsync(host, "GetVolume");
         string? value = response.Descendants().FirstOrDefault(e => e.Name.LocalName == "CurrentVolume")?.Value;
 
-        if (!int.TryParse(value, out int volume) ||volume < 0 || volume > 100) { throw new InvalidOperationException("Invalid TV volume response."); }
+        if (!int.TryParse(value, out int volume) || volume < 0 || volume > 100) { throw new InvalidOperationException("Invalid TV volume response."); }
 
         return volume;
     }
@@ -91,7 +91,7 @@ internal sealed class TvVolumeControl
     {
         if (volume < 0 || volume > 100) throw new ArgumentOutOfRangeException(nameof(volume));
 
-        await SendVolumeRequestAsync(host, "SetVolume",  $"<DesiredVolume>{volume}</DesiredVolume>");
+        await SendVolumeRequestAsync(host, "SetVolume", $"<DesiredVolume>{volume}</DesiredVolume>");
     }
 
     public async Task<(int Volume, bool Cancelled)> ChangeVolumeAsync(int value, bool relative, Func<int, int, bool> confirm)
@@ -117,7 +117,7 @@ internal sealed class TvVolumeControl
 
                 current = await GetVolumeAsync(host);
 
-                if (!approved)  return (current, true);
+                if (!approved) return (current, true);
                 if (desired == current) return (current, false);
             }
 

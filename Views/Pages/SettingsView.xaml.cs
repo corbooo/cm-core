@@ -66,7 +66,7 @@ public partial class SettingsView : UserControl
         {
             AppPaths.EnsureDataDirectory();
 
-            Process.Start(new ProcessStartInfo
+            using var process = Process.Start(new ProcessStartInfo
             {
                 FileName = AppPaths.DataDirectory,
                 UseShellExecute = true
