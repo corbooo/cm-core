@@ -19,6 +19,7 @@
   <ItemGroup>
       <Resource Include="Assets\CMLogo.png" />
       <Resource Include="Assets\CMCore.ico" />
+      <EmbeddedResource Include="Services\OpenBench\Scripts\hardware.py" LogicalName="CMCore.OpenBench.hardware.py" />
   </ItemGroup>
   
 </Project>
