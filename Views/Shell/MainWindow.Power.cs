@@ -1,11 +1,51 @@
 using System.Windows;
 using System.Windows.Media;
 using CMCore.Models;
+using CMCore.Services;
 
 namespace CMCore;
 
 public partial class MainWindow
 {
+    private readonly WakeOnLanService _wakeService = new();
+    private bool _linuxPowerBusy;
+
+    private void UpdatePowerButtons()
+    {
+        bool online = _openBenchOnline == true;
+        bool unavailable = _openBenchOnline == false;
+        bool deskflowSession = _deskflowService?.HasSession == true;
+
+        bool canChangePower = !_linuxPowerBusy && !_desktopSessionActive && !_deskflowBusy && !deskflowSession;
+        bool canAccess = online && !_linuxPowerBusy;
+
+        WakeButton.IsEnabled = unavailable && !_linuxPowerBusy;
+
+        RestartButton.IsEnabled = online && canChangePower;
+        ShutdownButton.IsEnabled = online && canChangePower;
+
+        MirrorButton.IsEnabled = canAccess && !_desktopSessionActive;
+        ExtendButton.IsEnabled = canAccess && !_desktopSessionActive;
+        SshTerminalButton.IsEnabled = canAccess;
+
+        DeskflowButton.IsEnabled = !_linuxPowerBusy && !_deskflowBusy && (online || deskflowSession);
+
+        HardwareRefreshButton.IsEnabled = canAccess && !_hardwareBusy;
+        MediaControls.IsEnabled = canAccess && !_mediaBusy;
+    }
+
+    private async Task RefreshAfterPowerAsync(bool tv, int delaySeconds)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(delaySeconds), _appLifetime.Token);
+            if (_appLifetime.IsCancellationRequested) return;
+            if (tv) await RefreshTvStatusAsync();
+            else await RefreshStatusAsync();
+        }
+        catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
+    }
+
     private async void Restart_Click(object sender, RoutedEventArgs e) { await PowerActionAsync("reboot", "restart"); }
     private async void Shutdown_Click(object sender, RoutedEventArgs e) { await PowerActionAsync("poweroff", "shut down"); }
 

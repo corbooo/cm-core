@@ -9,6 +9,10 @@ namespace CMCore;
 
 public partial class MainWindow
 {
+    private bool? _openBenchOnline;
+    private int _openBenchGeneration;
+    private bool _linuxStatusChecking;
+
     private OpenBenchService _openBenchService = null!;
     private readonly DispatcherTimer _hardwareTimer = new();
     private int _hardwareRefreshSeconds = 0;
@@ -24,8 +28,67 @@ public partial class MainWindow
 
         _hardwareTimer.Tick += async (_, _) => await RefreshHardwareAsync();
 
-        StateChanged += (_, _) => { if (IsLoaded) UpdateHardwareTimer(); };
     }
+
+    private async Task RefreshStatusAsync(bool manual = false)
+    {
+        if (_linuxStatusChecking || _linuxPowerBusy || _appLifetime.IsCancellationRequested) return;
+
+        _linuxStatusChecking = true;
+        int generation = _openBenchGeneration;
+
+        if (manual)
+        {
+            StatusText.Text = "Checking...";
+            StatusText.Foreground = Brushes.Gray;
+            OutputText.Text = "";
+        }
+
+        try
+        {
+            string uptime = await _sshService.ExecuteAsync("uptime -p", commandTimeout: TimeSpan.FromSeconds(10), cancellationToken: _appLifetime.Token);
+            if (_linuxPowerBusy || _appLifetime.IsCancellationRequested || generation != _openBenchGeneration) return;
+
+            StatusText.Text = "Online";
+            StatusText.Foreground = Brushes.LightGreen;
+            UptimeText.Text = $"Uptime: {uptime}";
+            SetOpenBenchAvailability(true);
+        }
+        catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (_linuxPowerBusy || _appLifetime.IsCancellationRequested || generation != _openBenchGeneration) return;
+            StatusText.Text = "Unavailable";
+            StatusText.Foreground = Brushes.OrangeRed;
+            UptimeText.Text = "Uptime: Unknown";
+            SetOpenBenchAvailability(false);
+            if (manual) OutputText.Text = ex.Message;
+        }
+        finally { _linuxStatusChecking = false; }
+    }
+
+    private void SetOpenBenchAvailability(bool? online)
+    {
+        bool changed = _openBenchOnline != online;
+
+        _openBenchOnline = online;
+
+        if (changed)
+        {
+            if (online != true)
+            {
+                _openBenchGeneration++;
+                ClearOpenBenchReadings();
+            }
+            else { MediaStatusText.Text = "Refresh to read the active player"; }
+
+            UpdateHardwareTimer();
+        }
+
+        UpdatePowerButtons();
+    }
+
+    private async void Refresh_Click(object sender, RoutedEventArgs e) { await RefreshStatusAsync(true); }
 
     private bool CanMonitorHardware => OpenBenchHost.Visibility == Visibility.Visible && WindowState != WindowState.Minimized && _openBenchOnline == true && !_linuxPowerBusy && !_appLifetime.IsCancellationRequested;
 
@@ -115,16 +178,6 @@ public partial class MainWindow
 
         _lastOpenBenchFailureCheck = Stopwatch.GetTimestamp();
         await RefreshStatusAsync();
-    }
-
-    private void SshTerminal_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            SshTerminalService.Open();
-            OutputText.Text = "SSH terminal launched.";
-        }
-        catch (Exception ex) { OutputText.Text = $"SSH terminal: {ex.Message}"; }
     }
 
     private static string Temperature(double? value) => value is double temp ? $"{temp:0}°C" : "—°C";

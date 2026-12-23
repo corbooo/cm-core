@@ -56,6 +56,12 @@ public class DeviceDiscoveryService
         finally { _gate.Release(); }
     }
 
+    internal async Task<string> ResolveTvHostAsync()
+    {
+        HomeNetwork.RequireConnection();
+        return await FindTvAsync() ?? throw new InvalidOperationException("TV unavailable or certificate not verified.");
+    }
+
     private async Task<string[]> ReadCacheAsync(CancellationToken cancellationToken)
     {
         var startInfo = new ProcessStartInfo

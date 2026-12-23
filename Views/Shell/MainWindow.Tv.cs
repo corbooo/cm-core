@@ -6,6 +6,8 @@ namespace CMCore;
 
 public partial class MainWindow
 {
+    private bool _tvCommandBusy, _tvStatusChecking;
+
     private async Task RunDashboardTvAsync(Func<Task<string>> action, int refreshDelay = 0)
     {
         if (_tvCommandBusy || _appLifetime.IsCancellationRequested) return;
