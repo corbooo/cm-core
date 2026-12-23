@@ -16,6 +16,7 @@ public partial class MainWindow
     private DateTime? _hardwareUpdated;
     private double _hardwareDuration;
     private string? _hardwareError;
+    private long? _lastOpenBenchFailureCheck;
 
     private void InitializeOpenBench()
     {
@@ -87,7 +88,13 @@ public partial class MainWindow
             _hardwareError = null;
         }
         catch (OperationCanceledException) when (_appLifetime.IsCancellationRequested) { }
-        catch (Exception ex) { if (generation == _openBenchGeneration && !_appLifetime.IsCancellationRequested) _hardwareError = ex.Message; }
+        catch (Exception ex)
+        {
+            if (generation != _openBenchGeneration || _appLifetime.IsCancellationRequested) return;
+
+            _hardwareError = ex.Message;
+            await CheckOpenBenchConnectionAfterFailureAsync(generation);
+        }
         finally
         {
             _hardwareBusy = false;
@@ -98,6 +105,16 @@ public partial class MainWindow
                 UpdateHardwareStatus();
             }
         }
+    }
+
+    private async Task CheckOpenBenchConnectionAfterFailureAsync(int generation)
+    {
+        if (generation != _openBenchGeneration || _openBenchOnline != true || _linuxStatusChecking || _linuxPowerBusy || _appLifetime.IsCancellationRequested) return;
+
+        if (_lastOpenBenchFailureCheck is long last && Stopwatch.GetElapsedTime(last) < TimeSpan.FromSeconds(15)) return;
+
+        _lastOpenBenchFailureCheck = Stopwatch.GetTimestamp();
+        await RefreshStatusAsync();
     }
 
     private void SshTerminal_Click(object sender, RoutedEventArgs e)
@@ -136,6 +153,7 @@ public partial class MainWindow
         _hardwareUpdated = null;
         _hardwareDuration = 0;
         _hardwareError = null;
+        _lastOpenBenchFailureCheck = null;
 
         MediaTrackText.Text = "No track retrieved";
         MediaStatusText.Text = "Waiting for OpenBench";
@@ -172,6 +190,7 @@ public partial class MainWindow
 
             MediaTrackText.Text = "Player unavailable";
             MediaStatusText.Text = ex.Message;
+            await CheckOpenBenchConnectionAfterFailureAsync(generation);
         }
         finally
         {
